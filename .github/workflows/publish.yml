@@ -1,0 +1,35 @@
+# Publishes a package when its tag is pushed: core-v1.2.3 or cli-v1.2.3.
+# npm trusts this workflow (trusted publishing), so there is no token.
+name: Publish
+
+on:
+  push:
+    tags: ['core-v*', 'cli-v*']
+
+permissions:
+  contents: read
+  id-token: write
+
+jobs:
+  publish:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v7
+      - uses: actions/setup-node@v7
+        with:
+          # trusted publishing needs npm 11.5.1 or later
+          node-version: 24
+          registry-url: https://registry.npmjs.org
+      - run: npm ci
+      - run: npm test
+      - run: npm run build
+      - run: ./scripts/check-packages.sh
+      - name: Check that the tag matches the version
+        run: |
+          package=${GITHUB_REF_NAME%-v*}
+          version=$(node -p "require('./packages/$package/package.json').version")
+          [ "$GITHUB_REF_NAME" = "$package-v$version" ] || { echo "packages/$package is at $version"; exit 1; }
+      - if: startsWith(github.ref_name, 'core-v')
+        run: npm publish ./packages/core/dist --access public
+      - if: startsWith(github.ref_name, 'cli-v')
+        run: npm publish -w @erdy/cli --access public

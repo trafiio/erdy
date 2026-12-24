@@ -2,7 +2,11 @@
 
 The Erdy schema syntax: the YAML parser and the converters to and from SQL,
 DBML, Prisma and Drizzle. Data in, data out, with no dependency on the DOM or
-Node. Not published to npm yet; the exports point at the TypeScript sources.
+Node.
+
+```bash
+npm install @erdy/core
+```
 
 ```ts
 import { exportSchema } from '@erdy/core/convert'

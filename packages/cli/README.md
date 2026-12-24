@@ -1,7 +1,11 @@
 # @erdy/cli
 
 Checks [Erdy](https://erd.trafi.io.vn/) schema files and exports them to SQL,
-DBML, Prisma and Drizzle. Not published to npm yet.
+DBML, Prisma and Drizzle.
+
+```bash
+npm install -g @erdy/cli
+```
 
 ```bash
 erdy check erdy.yml
