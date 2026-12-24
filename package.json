@@ -9,11 +9,16 @@
   "scripts": {
     "test": "vitest run",
     "typecheck": "tsc --noEmit && tsc --noEmit -p packages/core && tsc --noEmit -p packages/cli",
-    "build": "npm run typecheck && node scripts/build-core.mjs && vite build -c packages/cli/vite.config.ts"
+    "build": "npm run typecheck && node scripts/build-core.mjs && vite build -c packages/cli/vite.config.ts",
+    "test:outputs": "vitest run -c vitest.outputs.config.ts"
   },
   "devDependencies": {
+    "@electric-sql/pglite": "^0.4.3",
+    "@prisma/prisma7": "^7.10.1",
     "@types/node": "^22.20.8",
     "ajv": "^8.20.0",
+    "drizzle-kit": "^0.31.11",
+    "drizzle-orm": "^0.45.4",
     "typescript": "^7.1.2",
     "vite": "^8.4.6",
     "vitest": "^5.1.2"

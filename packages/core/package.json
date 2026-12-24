@@ -1,6 +1,6 @@
 {
   "name": "@erdy/core",
-  "version": "0.1.1",
+  "version": "0.1.2",
   "private": true,
   "description": "Erdy schema syntax: YAML parser, SQL, DBML and ORM converters",
   "type": "module",

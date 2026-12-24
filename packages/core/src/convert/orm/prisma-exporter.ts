@@ -9,7 +9,10 @@ import { identifier, OrmExporter, uniqueNames, type Column, type Model, type Rel
 export type PrismaType = [scalar: string, native?: string]
 
 const ACTIONS = { cascade: 'Cascade', restrict: 'Restrict', 'set null': 'SetNull', 'set default': 'SetDefault', 'no action': 'NoAction' }
-const RESERVED = ['String', 'Boolean', 'Int', 'BigInt', 'Float', 'Decimal', 'DateTime', 'Json', 'Bytes', 'Unsupported', 'PrismaClient', 'model', 'enum', 'type', 'view', 'datasource', 'generator']
+/** Names Prisma refuses for a model or an enum: JavaScript words and its own types. */
+const RESERVED = ('PrismaClient String Boolean Int BigInt Float Decimal DateTime Json Bytes Unsupported model enum type view datasource generator '
+  + 'async await break case catch class const continue debugger default delete do else export extends false finally for function if implements '
+  + 'import in instanceof interface let new null package private protected public return super switch this throw true try typeof var void while with yield').split(' ')
 
 const text = (value: string) => JSON.stringify(value)
 /** Prisma names start with a letter. */

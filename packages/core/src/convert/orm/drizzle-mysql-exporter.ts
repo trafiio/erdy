@@ -12,6 +12,7 @@ export class DrizzleMysqlExporter extends DrizzleExporter {
   protected readonly module = 'mysql-core'
   protected readonly tableFn = 'mysqlTable'
   protected readonly schemaFn = 'mysqlSchema'
+  protected readonly extraType = 'MySqlTableExtraConfigValue'
   protected readonly uuidDefault = '(uuid())'
   protected readonly nowDefault = 'CURRENT_TIMESTAMP'
   protected readonly unsupportedActions = ['set default'] as const

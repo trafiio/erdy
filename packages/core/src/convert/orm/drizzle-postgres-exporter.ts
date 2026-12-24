@@ -12,6 +12,7 @@ export class DrizzlePostgresExporter extends DrizzleExporter {
   protected readonly module = 'pg-core'
   protected readonly tableFn = 'pgTable'
   protected readonly schemaFn = 'pgSchema'
+  protected readonly extraType = 'PgTableExtraConfigValue'
   protected readonly lists = true
   protected readonly uuidDefault = 'gen_random_uuid()'
   protected readonly nowDefault = 'now()'

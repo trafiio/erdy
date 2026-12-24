@@ -81,3 +81,29 @@ it('runs on the example project', () => {
   const files = Object.fromEntries(['erdy.yml', 'modules/auth.yml', 'modules/blog.yml'].map((path) => [path, read(path)]))
   expect(cli(['check', 'erdy.yml'], files)).toMatchObject({ code: 0, err: '' })
 })
+
+describe('erdy export to every format', () => {
+  it.each(['postgres', 'mysql', 'oracle', 'mssql', 'dbml', 'prisma-postgres', 'prisma-mysql', 'prisma-mssql', 'drizzle-postgres', 'drizzle-mysql'])('%s', (format) => {
+    const { code, out, err } = cli(['export', 'db/erdy.yml', '--format', format], project)
+    expect(code).toBe(0)
+    expect(err.split('\n').filter((l) => l && !l.startsWith('warning:'))).toEqual([])
+    expect(out).toContain('users')
+    expect(out).toContain('posts')
+  })
+})
+
+describe('erdy wrong usage', () => {
+  it.each([
+    [['export', 'db/erdy.yml']],
+    [['export', 'db/erdy.yml', '--format', 'nope']],
+    [['check']],
+    [['check', 'gone.yml']],
+    [['nope']],
+    [['check', 'db/erdy.yml', '--nope']],
+  ])('%j exits with 2 and writes nothing', (argv) => {
+    const { code, err, written } = cli(argv, project)
+    expect(code).toBe(2)
+    expect(err).not.toBe('')
+    expect(written).toEqual({})
+  })
+})

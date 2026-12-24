@@ -3,7 +3,7 @@ import { isExpression, unquote } from '../../schema/names'
 import type { Schema } from '../../schema/model'
 import { isConstraint, specialType } from '../relational'
 import type { BaseType } from '../sql/sql-types'
-import { identifier, OrmExporter, uniqueNames, type Column, type Model, type Table } from './orm-exporter'
+import { identifier, OrmExporter, uniqueNames, type Column, type Model, type Relation, type Table } from './orm-exporter'
 
 /** A column builder of the dialect and its options object. */
 export interface DrizzleType {
@@ -30,6 +30,24 @@ const doc = (note: string | undefined, indent: string) => (note ? `${indent}/** 
 const moduleLine = (names: string[], path: string) => ['import {', names.join(', '), '} from', text(path)].join(' ')
 const variable = (name: string) => identifier(name).replace(/^(?=\d)/, '_')
 
+/** Whether foreign keys lead from the table through others back to it. */
+function inCircle(table: Table, relations: Relation[]) {
+  const seen = new Set<Table>()
+  const stack = [table]
+  while (stack.length) {
+    const from = stack.pop()!
+    for (const { child, parent } of relations) {
+      if (child !== from || parent === from) continue
+      if (parent === table) return true
+      if (!seen.has(parent)) {
+        seen.add(parent)
+        stack.push(parent)
+      }
+    }
+  }
+  return false
+}
+
 /** A Drizzle ORM schema module (drizzle-orm 0.4x). */
 export abstract class DrizzleExporter extends OrmExporter {
   abstract readonly id: string
@@ -37,6 +55,8 @@ export abstract class DrizzleExporter extends OrmExporter {
   protected abstract readonly module: string
   protected abstract readonly tableFn: string
   protected abstract readonly schemaFn: string
+  /** type of an entry of the table's extra config */
+  protected abstract readonly extraType: string
   protected abstract readonly types: Record<BaseType, DrizzleType>
   protected readonly lists: boolean = false
   protected abstract readonly uuidDefault: string
@@ -156,7 +176,13 @@ export abstract class DrizzleExporter extends OrmExporter {
       }
 
       const create = t.space ? `${spaceOf(t.space)}.table` : this.tableFn
-      const tail = extra.length ? `, (table) => [\n${extra.map((line) => `  ${line},\n`).join('')}]` : ''
+      // tables that reference each other in a circle need one written type, or TypeScript cannot infer either
+      let annotation = ''
+      if (extra.length && inCircle(t, relations)) {
+        imports.add(`type ${this.extraType}`)
+        annotation = `: ${this.extraType}[]`
+      }
+      const tail = extra.length ? `, (table)${annotation} => [\n${extra.map((line) => `  ${line},\n`).join('')}]` : ''
       return `${doc(t.note, '')}export const ${vars.get(t.name)} = ${create}(${text(t.short)}, {\n${lines.join('\n')}\n}${tail})`
     })
 
