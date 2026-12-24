@@ -44,6 +44,10 @@ export class MysqlConverter extends SqlConverter {
     return !!lost
   }
 
+  protected canIndex(type: string) {
+    return type !== 'JSON'
+  }
+
   // a functional key part needs its own parentheses
   protected keyExpression(expression: string) {
     return `(${expression})`

@@ -28,3 +28,24 @@ describe('MySQL schemas', () => {
     expect(exportSchema(parseSchema(yaml), 'postgres', 'en').text).toContain('"auth"."sessions"')
   })
 })
+
+describe('MySQL JSON columns', () => {
+  it.each([
+    ['an index', 't:\n  id: int pk\n  m: json\n  _indexes: [[m]]\n'],
+    ['an index over several columns', 't:\n  id: int pk\n  m: jsonb\n  _indexes: [[id, m]]\n'],
+    ['a unique column', 't:\n  id: int pk\n  m: json unique\n'],
+    ['an array column', 't:\n  id: int pk\n  m: string[]\n  _indexes: [[m]]\n'],
+  ])('get no %s, with a warning', (_, yaml) => {
+    const { text, warnings } = mysql(yaml)
+    expect(text).not.toMatch(/CREATE (UNIQUE )?INDEX|UNIQUE \(/)
+    expect(warnings.join()).toContain('left out')
+  })
+
+  it('keep the indexes of other columns', () => {
+    expect(mysql('t:\n  id: int pk\n  m: json\n  n: int\n  _indexes: [[m], [n]]\n').text).toContain('CREATE INDEX `idx_t_n`')
+  })
+
+  it('leave PostgreSQL as it was', () => {
+    expect(exportSchema(parseSchema('t:\n  id: int pk\n  m: jsonb\n  _indexes: [[m]]\n'), 'postgres', 'en').text).toContain('CREATE INDEX')
+  })
+})

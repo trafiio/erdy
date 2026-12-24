@@ -9,13 +9,8 @@ import { valid } from './fixtures'
 const url = process.env.MYSQL_URL
 
 const linked = (child: string, parent: string) => `${parent}:\n  id: int pk\n${child}:\n  id: int pk\n  ref: int > ${parent}.id\n`
-// An index on a JSON column is written as asked, with a warning, and MySQL refuses it.
-const indexesJson = (text: string) => exportSchema(parseSchema(text), 'mysql', 'en').warnings.some((w) => w.includes('cannot be used as a key'))
-const complete = valid.find((f) => f.name === 'complete')!
-
 const cases = [
-  ...valid.filter((f) => !indexesJson(f.text)),
-  { name: 'complete without the JSON index', text: complete.text.replace(/^.*columns: \[meta\].*\n/m, '') },
+  ...valid,
   { name: 'schema to none', text: linked('auth.sessions', 'users') },
   { name: 'none to schema', text: linked('posts', 'auth.users') },
   { name: 'within a schema', text: linked('auth.sessions', 'auth.users') },
