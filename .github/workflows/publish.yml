@@ -1,5 +1,6 @@
 # Publishes a package when its tag is pushed: core-v1.2.3 or cli-v1.2.3.
-# npm trusts this workflow (trusted publishing), so there is no token.
+# npm trusts this workflow (trusted publishing). Only the first release needs a
+# token, in the NPM_TOKEN secret: trust cannot be set up before a package exists.
 name: Publish
 
 on:
@@ -31,5 +32,9 @@ jobs:
           [ "$GITHUB_REF_NAME" = "$package-v$version" ] || { echo "packages/$package is at $version"; exit 1; }
       - if: startsWith(github.ref_name, 'core-v')
         run: npm publish ./packages/core/dist --access public
+        env:
+          NODE_AUTH_TOKEN: ${{ secrets.NPM_TOKEN }}
       - if: startsWith(github.ref_name, 'cli-v')
         run: npm publish -w @erdy/cli --access public
+        env:
+          NODE_AUTH_TOKEN: ${{ secrets.NPM_TOKEN }}
