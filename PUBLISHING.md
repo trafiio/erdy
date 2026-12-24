@@ -10,7 +10,8 @@ its first version by hand or with a short-lived token.
 
 ## Releases
 
-Raise `version` in the package's `package.json`, commit, then push a tag:
+Raise `version` in the package's `package.json` on a release branch (see
+[gitflow.md](gitflow.md)). Once it is merged, tag that commit on `main`:
 
 ```bash
 git tag core-v0.2.0   # or cli-v0.2.0
