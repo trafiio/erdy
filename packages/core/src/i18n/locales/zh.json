@@ -90,5 +90,7 @@
   "export.fkNoKey": "{where}：{database} 要求被引用的列是键；已省略外键",
   "export.fkType": "{where}：{database} 要求两侧类型相同；已省略外键",
   "export.sqliteIdentity": "{where}：SQLite 只能对单列整数主键自增",
-  "export.sqliteForeignKeys": "SQLite 仅在 PRAGMA foreign_keys = ON 时检查外键（Cloudflare D1 始终开启）"
+  "export.sqliteForeignKeys": "SQLite 仅在 PRAGMA foreign_keys = ON 时检查外键（Cloudflare D1 始终开启）",
+  "export.mysqlCrossSchema": "{where}：MySQL 无法从其他 schema 找到 \"{target}\"，因此 schema 名改写为表名前缀",
+  "export.noIndex": "{where}：{database} 无法在 {type} 列上建索引；已省略该索引或唯一约束"
 }

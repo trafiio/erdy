@@ -46,8 +46,6 @@ export abstract class SqlConverter extends Converter implements SqlSyntax {
   protected readonly enumClashesWithTable: boolean = false
   /** foreign keys are written inside CREATE TABLE, so referenced tables come first */
   protected readonly inlineForeignKeys: boolean = false
-  /** schema.table becomes schema_table */
-  protected readonly prefixesSchemas: boolean = false
 
   export(schema: Schema, locale: Locale): ExportResult {
     const { sql, warnings } = this.toSql(schema, locale)
@@ -107,6 +105,11 @@ export abstract class SqlConverter extends Converter implements SqlSyntax {
   /** Comment lines under the title of the script. */
   protected headerNotes(_locale: Locale, _foreignKeys: number): string[] {
     return []
+  }
+
+  /** Whether schema.table has to be written as schema_table. */
+  protected prefixesSchemas(_fks: ForeignKey[], _warn: Warn): boolean {
+    return false
   }
 
   /** Lets sample rows set auto-increment columns. */
@@ -258,7 +261,7 @@ export abstract class SqlConverter extends Converter implements SqlSyntax {
     const list = (cols: string[]) => cols.map(q).join(', ')
     const name = namer(this.nameLimit, (n) => this.plainName(n))
     const lowered = lower(schema, warn)
-    const { tables, fks } = this.prefixesSchemas ? this.flatten(lowered, warn) : lowered
+    const { tables, fks } = this.prefixesSchemas(lowered.fks, warn) ? this.flatten(lowered, warn) : lowered
     const inline = new Map<string, string[]>()
     let ordered = [...tables.values()]
     const grants = new Set<string>()
@@ -343,6 +346,11 @@ export abstract class SqlConverter extends Converter implements SqlSyntax {
         }
         return line
       })
+      const leftOut = (cols: string[]) => {
+        const column = cols.find((c) => !isExpression(c) && !this.canIndex(types[c]))
+        if (column) warn('export.noIndex', { where: `${t.name}.${column}`, type: types[column], database: this.label })
+        return !!column
+      }
       const checkKey = (cols: string[]) => {
         if (!this.allowsLobKeys)
           for (const c of cols)
@@ -357,6 +365,7 @@ export abstract class SqlConverter extends Converter implements SqlSyntax {
         // one constraint per column set
         if (done.some((d) => sameList(d, cols))) continue
         done.push(cols)
+        if (leftOut(cols)) continue
         checkKey(cols)
         const uq = q(name(...(given ? [given] : ['uq', id, ...cols])))
         const nullable = cols.some((c) => t.columns.find((x) => x.name === c)?.nullable)
@@ -379,11 +388,7 @@ export abstract class SqlConverter extends Converter implements SqlSyntax {
           warn('export.indexType', { table: t.name, type, database: this.label })
           type = undefined
         }
-        const unindexable = cols.find((c) => !isExpression(c) && !this.canIndex(types[c]))
-        if (unindexable) {
-          warn('export.lobKey', { where: `${t.name}.${unindexable}`, type: types[unindexable], database: this.label })
-          continue
-        }
+        if (leftOut(cols)) continue
         const parts = cols.map((c) => (isExpression(c) ? this.keyExpression(c) : q(c)))
         if (parts.includes(null)) {
           warn('export.indexExpression', { table: t.name, database: this.label })

@@ -38,7 +38,9 @@ export class DuckdbConverter extends SqlConverter {
   protected readonly allowsLobKeys = true
   protected readonly inlineForeignKeys = true
   // a foreign key cannot reach into another schema
-  protected readonly prefixesSchemas = true
+  protected prefixesSchemas() {
+    return true
+  }
 
   protected quote(name: string) {
     return `"${name.replaceAll('"', '""')}"`

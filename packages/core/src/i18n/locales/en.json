@@ -90,5 +90,7 @@
   "export.fkNoKey": "{where}: {database} needs the referenced columns to be a key; the foreign key was left out",
   "export.fkType": "{where}: {database} needs the same type on both sides; the foreign key was left out",
   "export.sqliteIdentity": "{where}: SQLite auto-increments only a single-column integer primary key",
-  "export.sqliteForeignKeys": "SQLite checks foreign keys only with PRAGMA foreign_keys = ON (Cloudflare D1 always does)"
+  "export.sqliteForeignKeys": "SQLite checks foreign keys only with PRAGMA foreign_keys = ON (Cloudflare D1 always does)",
+  "export.mysqlCrossSchema": "{where}: MySQL would not find \"{target}\" from another schema, so schema names are written as prefixes",
+  "export.noIndex": "{where}: {database} cannot index a {type} column; the index or unique constraint was left out"
 }

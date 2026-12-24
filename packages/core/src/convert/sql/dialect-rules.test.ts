@@ -80,6 +80,12 @@ describe('DuckDB', () => {
 })
 
 describe('MariaDB', () => {
+  it('indexes JSON columns, which MySQL cannot', () => {
+    const yaml = 't:\n  id: int pk\n  m: json\n  _indexes: [[m]]\n'
+    expect(sql(yaml, 'mariadb')).toContain('CREATE INDEX')
+    expect(sql(yaml, 'mysql')).not.toContain('CREATE INDEX')
+  })
+
   it('has a UUID type and no expression index', () => {
     const result = out('t:\n  id: uuid pk\n  n: string\n  _indexes: [{columns: [lower(n)]}]\n', 'mariadb')
     expect(result.text).toContain('`id` UUID NOT NULL')

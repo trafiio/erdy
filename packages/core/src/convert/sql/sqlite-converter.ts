@@ -35,7 +35,9 @@ export class SqliteConverter extends SqlConverter {
   protected readonly checksEnums = true
   protected readonly allowsLobKeys = true
   protected readonly inlineForeignKeys = true
-  protected readonly prefixesSchemas = true
+  protected prefixesSchemas() {
+    return true
+  }
   protected readonly uuidExpression = '(lower(hex(randomblob(16))))'
 
   protected quote(name: string) {

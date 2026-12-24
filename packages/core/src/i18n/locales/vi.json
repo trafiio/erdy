@@ -90,5 +90,7 @@
   "export.fkNoKey": "{where}: {database} yêu cầu cột được tham chiếu phải là khóa; đã bỏ khóa ngoại",
   "export.fkType": "{where}: {database} yêu cầu hai bên cùng kiểu; đã bỏ khóa ngoại",
   "export.sqliteIdentity": "{where}: SQLite chỉ tự tăng khóa chính số nguyên gồm một cột",
-  "export.sqliteForeignKeys": "SQLite chỉ kiểm tra khóa ngoại khi bật PRAGMA foreign_keys = ON (Cloudflare D1 luôn bật)"
+  "export.sqliteForeignKeys": "SQLite chỉ kiểm tra khóa ngoại khi bật PRAGMA foreign_keys = ON (Cloudflare D1 luôn bật)",
+  "export.mysqlCrossSchema": "{where}: từ schema khác MySQL không tìm thấy \"{target}\", nên tên schema được viết thành tiền tố",
+  "export.noIndex": "{where}: {database} không đánh index được cột {type}; đã bỏ index hoặc ràng buộc unique"
 }
