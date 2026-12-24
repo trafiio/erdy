@@ -15,6 +15,11 @@ push to either one directly: every change arrives through a pull request.
 - Run the checks before committing; merge only when CI passes.
 - Delete a branch once it is merged.
 
+## Pull requests
+
+When a change is visible in the interface, the description of its pull
+request includes screenshots.
+
 ## For Claude
 
 - Commit on a working branch, never on `main` or `develop`.
