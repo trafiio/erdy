@@ -32,7 +32,8 @@ npm install -g @erdy/cli
 erdy export erdy.yml --format postgres
 ```
 
-It writes PostgreSQL, MySQL, Oracle, SQL Server, DBML, Prisma and Drizzle. See
+It writes PostgreSQL, MySQL, MariaDB, SQLite, DuckDB, Oracle, SQL Server,
+DBML, Prisma and Drizzle. See
 [the CLI README](packages/cli/README.md).
 
 ## Licence

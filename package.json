@@ -13,12 +13,14 @@
     "test:outputs": "vitest run -c vitest.outputs.config.ts"
   },
   "devDependencies": {
+    "@duckdb/node-api": "^2.0.1-r.2",
     "@electric-sql/pglite": "^0.4.3",
     "@prisma/prisma7": "^7.10.1",
     "@types/node": "^22.20.8",
     "ajv": "^8.20.0",
     "drizzle-kit": "^0.31.11",
     "drizzle-orm": "^0.45.4",
+    "mariadb": "^3.5.6",
     "typescript": "^7.1.2",
     "vite": "^8.4.6",
     "vitest": "^5.1.2"

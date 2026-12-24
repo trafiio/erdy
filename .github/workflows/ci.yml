@@ -2,7 +2,7 @@ name: CI
 
 on:
   push:
-    branches: [main]
+    branches: [main, develop]
   pull_request:
 
 permissions:
@@ -11,6 +11,15 @@ permissions:
 jobs:
   test:
     runs-on: ubuntu-latest
+    services:
+      mariadb:
+        image: mariadb:11.4
+        env:
+          MARIADB_ROOT_PASSWORD: erdy
+        ports: ['3306:3306']
+        options: >-
+          --health-cmd="healthcheck.sh --connect --innodb_initialized"
+          --health-interval=5s --health-retries=20
     steps:
       - uses: actions/checkout@v7
       - uses: actions/setup-node@v7
@@ -19,7 +28,9 @@ jobs:
           cache: npm
       - run: npm ci
       - run: npm test
-      # Prisma, TypeScript and PostgreSQL on the generated files
+      # Prisma, TypeScript and real databases on the generated files
       - run: npm run test:outputs
+        env:
+          MARIADB_URL: mariadb://root:erdy@127.0.0.1:3306
       - run: npm run build
       - run: ./scripts/check-packages.sh

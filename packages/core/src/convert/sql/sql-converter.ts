@@ -1,12 +1,12 @@
-import { createWarnings, translate, DEFAULT_LOCALE, type Locale, type Warn } from '../../i18n'
+import { createWarnings, translate, DEFAULT_LOCALE, type Locale, type MessageKey, type Warn } from '../../i18n'
 import { isExpression, splitName, unquote } from '../../schema/names'
 import type { Actions, EnumInfo, Ref, Schema } from '../../schema/model'
 import { Converter, type ExportResult } from '../converter'
-import type { Dialect, ImportIndex, ImportModel } from '../import/model'
+import type { ImportIndex, ImportModel } from '../import/model'
 import type { Cursor } from './cursor'
 import { readSql, type SchemaLookup, type SqlSyntax } from './sql-reader'
 import { isLob, splitType, type BaseType, type ForeignKey, type SqlColumn } from './sql-types'
-import { isConstraint, isKey, lower, namer, sameList, sameSet, specialType } from '../relational'
+import { isConstraint, isKey, lower, namer, parentsFirst, sameList, sameSet, specialType, type LoweredTable } from '../relational'
 
 export interface IndexSpec {
   /** already quoted */
@@ -16,8 +16,17 @@ export interface IndexSpec {
   unique: boolean
   type?: string
 }
+export interface IdentityColumn {
+  /** for a sequence, unquoted */
+  name: string
+  soleKey: boolean
+  /** first value the sample rows leave free */
+  next: number
+  where: string
+}
+
 export abstract class SqlConverter extends Converter implements SqlSyntax {
-  abstract readonly id: Dialect
+  abstract readonly id: string
   protected abstract readonly types: Record<BaseType, string>
 
   // lexical rules, standard SQL unless a subclass says otherwise
@@ -34,6 +43,11 @@ export abstract class SqlConverter extends Converter implements SqlSyntax {
   protected readonly nameLimit: number = 60
   protected readonly uuidExpression: string = 'gen_random_uuid()'
   protected readonly indexTypes: readonly string[] = []
+  protected readonly enumClashesWithTable: boolean = false
+  /** foreign keys are written inside CREATE TABLE, so referenced tables come first */
+  protected readonly inlineForeignKeys: boolean = false
+  /** schema.table becomes schema_table */
+  protected readonly prefixesSchemas: boolean = false
 
   export(schema: Schema, locale: Locale): ExportResult {
     const { sql, warnings } = this.toSql(schema, locale)
@@ -74,6 +88,25 @@ export abstract class SqlConverter extends Converter implements SqlSyntax {
 
   protected arrayLiteral(values: string[]): string | null {
     return values.length ? `ARRAY[${values.join(', ')}]` : null
+  }
+
+  /** Why the database cannot have this foreign key; null when it can. */
+  protected rejectsForeignKey(_fk: ForeignKey, _tables: Map<string, LoweredTable>, _cycle: boolean): MessageKey | null {
+    return null
+  }
+
+  /** What follows an auto-increment column, and the statement its table needs first. */
+  protected identityColumn(_column: IdentityColumn, _warn: Warn): { suffix: string; setup?: string; isKey?: boolean } {
+    return { suffix: '' }
+  }
+
+  protected canIndex(_type: string): boolean {
+    return true
+  }
+
+  /** Comment lines under the title of the script. */
+  protected headerNotes(_locale: Locale, _foreignKeys: number): string[] {
+    return []
   }
 
   /** Lets sample rows set auto-increment columns. */
@@ -198,6 +231,25 @@ export abstract class SqlConverter extends Converter implements SqlSyntax {
     return out
   }
 
+  private flatten({ tables, fks }: ReturnType<typeof lower>, warn: Warn): ReturnType<typeof lower> {
+    const names = new Map<string, string>()
+    const used = new Set([...tables.keys()].filter((n) => !splitName(n)[0]).map((n) => n.toLowerCase()))
+    for (const full of tables.keys()) {
+      const [space, short] = splitName(full)
+      if (!space) continue
+      let flat = `${space}_${short}`
+      while (used.has(flat.toLowerCase())) flat += '_2'
+      used.add(flat.toLowerCase())
+      names.set(full, flat)
+      warn('export.ormSchema', { table: full, database: this.label })
+    }
+    const flat = (name: string) => names.get(name) ?? name
+    return {
+      tables: new Map([...tables.values()].map((t) => [flat(t.name), { ...t, name: flat(t.name) }])),
+      fks: fks.map(({ child, parent, ref }) => ({ child: { ...child, table: flat(child.table) }, parent: { ...parent, table: flat(parent.table) }, ref })),
+    }
+  }
+
   toSql(schema: Schema, locale: Locale = DEFAULT_LOCALE): { sql: string; warnings: string[] } {
     const warnings = createWarnings(locale)
     const { warn } = warnings
@@ -205,7 +257,35 @@ export abstract class SqlConverter extends Converter implements SqlSyntax {
     const qt = (table: string) => splitName(table).filter(Boolean).map((part) => q(part!)).join('.')
     const list = (cols: string[]) => cols.map(q).join(', ')
     const name = namer(this.nameLimit, (n) => this.plainName(n))
-    const { tables, fks } = lower(schema, warn)
+    const lowered = lower(schema, warn)
+    const { tables, fks } = this.prefixesSchemas ? this.flatten(lowered, warn) : lowered
+    const inline = new Map<string, string[]>()
+    let ordered = [...tables.values()]
+    const grants = new Set<string>()
+    const cascading: ForeignKey[] = []
+    const foreignKey = (fk: ForeignKey) => {
+      const { child, parent } = fk
+      const where = `${child.table}(${child.columns.join(', ')})`
+      if (!isKey(tables.get(parent.table)!, parent.columns))
+        warn('export.fkNotKey', { where, target: `${parent.table}(${parent.columns.join(', ')})` })
+      const ref = this.limitCascade(fk, cascading, warn, where)
+      const grant = this.grant(child.table, parent.table, qt, warn)
+      if (grant) grants.add(grant)
+      const id = splitName(child.table).filter(Boolean).join('_')
+      return `CONSTRAINT ${q(name('fk', id, ...child.columns))}\n  FOREIGN KEY (${list(child.columns)}) REFERENCES ${qt(parent.table)} (${list(parent.columns)})${this.actions(ref, warn, where)}`
+    }
+    if (this.inlineForeignKeys) {
+      const { order, cyclic } = parentsFirst(tables, fks)
+      ordered = order
+      for (const fk of fks) {
+        const reason = this.rejectsForeignKey(fk, tables, cyclic.has(fk))
+        if (reason) {
+          warn(reason, { where: `${fk.child.table}(${fk.child.columns.join(', ')})`, database: this.label })
+          continue
+        }
+        inline.set(fk.child.table, [...(inline.get(fk.child.table) ?? []), foreignKey(fk).replace('\n  ', ' ')])
+      }
+    }
 
     const enums = new Map<string, string[]>()
     const spaces = new Set<string>()
@@ -217,7 +297,7 @@ export abstract class SqlConverter extends Converter implements SqlSyntax {
       comments.push(this.commentStatement(table, column, text, `${qt(table)}${column ? `.${q(column)}` : ''}`))
     }
 
-    for (const t of tables.values()) {
+    for (const t of ordered) {
       if (!t.columns.length) {
         warn('export.emptyTable', { table: t.name })
         continue
@@ -227,6 +307,7 @@ export abstract class SqlConverter extends Converter implements SqlSyntax {
       const id = space ? `${space}_${short}` : short
       const types: Record<string, string> = {}
       const checks: string[] = []
+      let keyDeclared = false
       const lines = t.columns.map((c) => {
         const where = `${t.name}.${c.name}`
         const type = (types[c.name] = c.enum
@@ -235,7 +316,7 @@ export abstract class SqlConverter extends Converter implements SqlSyntax {
         const scalarEnum = c.enum && !c.base!.endsWith('[]')
         if (c.enum && this.createsEnumTypes) {
           enums.set(c.enum.name, c.enum.values)
-          if (tables.has(c.enum.name)) warn('export.enumName', { name: c.enum.name })
+          if (this.enumClashesWithTable && tables.has(c.enum.name)) warn('export.enumName', { name: c.enum.name })
         }
         if (scalarEnum && this.checksEnums)
           checks.push(`CONSTRAINT ${q(name('ck', id, c.name))} CHECK (${q(c.name)} IN (${c.enum!.values.map((v) => this.literal(v)).join(', ')}))`)
@@ -248,6 +329,13 @@ export abstract class SqlConverter extends Converter implements SqlSyntax {
           line += ` DEFAULT ${value}`
         }
         if (!c.nullable || c.pk) line += ' NOT NULL'
+        if (/^(big)?serial$/i.test(c.type) && c.def == null) {
+          const values = t.records.map((row) => Number(row[c.name])).filter(Number.isFinite)
+          const identity = this.identityColumn({ name: name('seq', id, c.name), soleKey: sameList(t.pk, [c.name]), next: Math.max(0, ...values) + 1, where }, warn)
+          line += identity.suffix
+          if (identity.setup) creates.push(identity.setup)
+          if (identity.isKey) keyDeclared = true
+        }
         if (c.note) {
           const inline = this.columnCommentClause(c.note)
           if (inline) line += inline
@@ -260,7 +348,7 @@ export abstract class SqlConverter extends Converter implements SqlSyntax {
           for (const c of cols)
             if (isLob(types[c] ?? '')) warn('export.lobKey', { where: `${t.name}.${c}`, type: types[c], database: this.label })
       }
-      if (t.pk.length) {
+      if (t.pk.length && !keyDeclared) {
         checkKey(t.pk)
         lines.push(`CONSTRAINT ${q(name('pk', id))} PRIMARY KEY (${list(t.pk)})`)
       }
@@ -278,7 +366,7 @@ export abstract class SqlConverter extends Converter implements SqlSyntax {
         else lines.push(`CONSTRAINT ${uq} UNIQUE (${list(cols)})`)
       }
       for (const expr of t.checks) checks.push(`CONSTRAINT ${q(name('ck', id))} CHECK (${expr})`)
-      lines.push(...checks)
+      lines.push(...checks, ...(inline.get(t.name) ?? []))
       const tail = t.note ? this.tableCommentClause(t.note) : ''
       if (t.note && !tail) comment(t.name, null, t.note)
       creates.push(`CREATE TABLE ${qt(t.name)} (\n  ${lines.join(',\n  ')}\n)${tail};`)
@@ -290,6 +378,11 @@ export abstract class SqlConverter extends Converter implements SqlSyntax {
         if (type && !this.indexTypes.includes(type)) {
           warn('export.indexType', { table: t.name, type, database: this.label })
           type = undefined
+        }
+        const unindexable = cols.find((c) => !isExpression(c) && !this.canIndex(types[c]))
+        if (unindexable) {
+          warn('export.lobKey', { where: `${t.name}.${unindexable}`, type: types[unindexable], database: this.label })
+          continue
         }
         const parts = cols.map((c) => (isExpression(c) ? this.keyExpression(c) : q(c)))
         if (parts.includes(null)) {
@@ -316,26 +409,13 @@ export abstract class SqlConverter extends Converter implements SqlSyntax {
       if (rows.length) inserts.push(this.aroundInserts(rows, t.name, [...identity]).join('\n'))
     }
 
-    const grants = new Set<string>()
-    const cascading: ForeignKey[] = []
-    const alters = fks.map((fk) => {
-      const { child, parent } = fk
-      let ref: Ref = fk.ref
-      const where = `${child.table}(${child.columns.join(', ')})`
-      if (!isKey(tables.get(parent.table)!, parent.columns))
-        warn('export.fkNotKey', { where, target: `${parent.table}(${parent.columns.join(', ')})` })
-      ref = this.limitCascade(fk, cascading, warn, where)
-      const grant = this.grant(child.table, parent.table, qt, warn)
-      if (grant) grants.add(grant)
-      const id = splitName(child.table).filter(Boolean).join('_')
-      return `ALTER TABLE ${qt(child.table)} ADD CONSTRAINT ${q(name('fk', id, ...child.columns))}\n  FOREIGN KEY (${list(child.columns)}) REFERENCES ${qt(parent.table)} (${list(parent.columns)})${this.actions(ref, warn, where)};`
-    })
+    const alters = this.inlineForeignKeys ? [] : fks.map((fk) => `ALTER TABLE ${qt(fk.child.table)} ADD ${foreignKey(fk)};`)
     const typeDefs = [...enums].map(([type, values]) => `CREATE TYPE ${q(type)} AS ENUM (${values.map((v) => this.literal(v)).join(', ')});`)
     const schemas = [...spaces].flatMap((space) => this.createSchema(space, warn) ?? [])
 
     const { name: projectName = '', note: projectNote = '' } = schema.project ?? {}
     const about = [projectName, ...projectNote.split('\n')].filter(Boolean).map((line) => `-- ${line}`)
-    const header = [`-- ${this.label}`, ...about, ...warnings.list().map((w) => `-- ${translate(locale, 'note.prefix', { text: w })}`)].join('\n')
+    const header = [`-- ${this.label}`, ...about, ...this.headerNotes(locale, fks.length).map((line) => `-- ${line}`), ...warnings.list().map((w) => `-- ${translate(locale, 'note.prefix', { text: w })}`)].join('\n')
     const sql = [header, schemas.join('\n'), typeDefs.join('\n'), ...creates, indexes.join('\n'), inserts.join('\n\n'), [...grants].join('\n'), alters.join('\n\n'), comments.join('\n')]
       .filter(Boolean).join('\n\n') + '\n'
     return { sql, warnings: warnings.list() }

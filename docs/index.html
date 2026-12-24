@@ -260,7 +260,7 @@ users:
 erdy check erdy.yml
 erdy export erdy.yml --format postgres -o schema.sql
 </code></pre>
-<p>Formats: <code>postgres</code>, <code>mysql</code>, <code>oracle</code>, <code>mssql</code>, <code>dbml</code>, <code>prisma-postgres</code>, <code>prisma-mysql</code>, <code>prisma-mssql</code>, <code>drizzle-postgres</code>, <code>drizzle-mysql</code>. The exit code is 0 when all is well, 1 when the schema has errors (nothing is written) and 2 for wrong usage or an unreadable file.</p>
+<p>Formats: <code>postgres</code>, <code>mysql</code>, <code>mariadb</code>, <code>sqlite</code> (also Turso and Cloudflare D1), <code>duckdb</code>, <code>oracle</code>, <code>mssql</code>, <code>dbml</code>, <code>prisma-postgres</code>, <code>prisma-mysql</code>, <code>prisma-mssql</code>, <code>drizzle-postgres</code>, <code>drizzle-mysql</code>. The exit code is 0 when all is well, 1 when the schema has errors (nothing is written) and 2 for wrong usage or an unreadable file.</p>
 
 <h3 id="include">Several files</h3>
 <p>A large schema can be split with <code>_include</code>. Only the command line reads it; the web editor does not.</p>

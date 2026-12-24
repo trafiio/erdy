@@ -6,6 +6,7 @@ import { SqlConverter, type IndexSpec } from './sql-converter'
 export class PostgresConverter extends SqlConverter {
   readonly id = 'postgres'
   readonly label = 'PostgreSQL'
+  protected readonly enumClashesWithTable = true
 
   protected readonly types: Record<BaseType, string> = {
     int: 'INTEGER',

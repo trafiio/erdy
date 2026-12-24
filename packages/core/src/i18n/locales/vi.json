@@ -47,7 +47,7 @@
   "export.unknownType": "{where}: không nhận ra kiểu \"{type}\", giữ nguyên",
   "export.oracleUuid": "{where}: UUID sinh bởi SYS_GUID() không có dấu gạch nối",
   "export.oracleAction": "{where}: Oracle không hỗ trợ ON {event} {action}, đã bỏ",
-  "export.mysqlSetDefault": "{where}: MySQL (InnoDB) không hỗ trợ SET DEFAULT, đã bỏ",
+  "export.mysqlSetDefault": "{where}: {database} (InnoDB) không hỗ trợ SET DEFAULT, đã bỏ",
   "export.junction": "Quan hệ nhiều-nhiều {from} <> {to}: đã thêm bảng \"{table}\"",
   "export.emptyTable": "Bảng \"{table}\" chưa có cột nên được bỏ qua",
   "export.enumName": "Enum \"{name}\" trùng tên bảng, PostgreSQL không cho phép",
@@ -84,5 +84,11 @@
   "parse.includeCycle": "\"{path}\" tự include chính nó qua _include",
   "parse.duplicateTable": "Bảng \"{table}\" đã được khai báo ở {file}",
   "parse.duplicateKey": "\"{name}\" trong {section} đã được khai báo ở {file}",
-  "parse.sectionShape": "{section} phải là các mục dạng \"tên: giá trị\""
+  "parse.sectionShape": "{section} phải là các mục dạng \"tên: giá trị\"",
+  "export.noAction": "{where}: {database} không hỗ trợ ON {event} {action}, đã bỏ",
+  "export.fkCycle": "{where}: {database} không tạo được khóa ngoại tham chiếu vòng tròn; khóa này đã bị bỏ",
+  "export.fkNoKey": "{where}: {database} yêu cầu cột được tham chiếu phải là khóa; đã bỏ khóa ngoại",
+  "export.fkType": "{where}: {database} yêu cầu hai bên cùng kiểu; đã bỏ khóa ngoại",
+  "export.sqliteIdentity": "{where}: SQLite chỉ tự tăng khóa chính số nguyên gồm một cột",
+  "export.sqliteForeignKeys": "SQLite chỉ kiểm tra khóa ngoại khi bật PRAGMA foreign_keys = ON (Cloudflare D1 luôn bật)"
 }

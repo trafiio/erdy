@@ -4,8 +4,8 @@ import { isLob, type BaseType } from './sql-types'
 import { SqlConverter, type IndexSpec } from './sql-converter'
 
 export class MysqlConverter extends SqlConverter {
-  readonly id = 'mysql'
-  readonly label = 'MySQL'
+  readonly id: string = 'mysql'
+  readonly label: string = 'MySQL'
 
   protected readonly types: Record<BaseType, string> = {
     int: 'INT',
@@ -37,7 +37,7 @@ export class MysqlConverter extends SqlConverter {
   protected readonly indexTypes = ['hash', 'fulltext', 'spatial']
 
   // a functional key part needs its own parentheses
-  protected keyExpression(expression: string) {
+  protected keyExpression(expression: string): string | null {
     return `(${expression})`
   }
 
@@ -77,7 +77,7 @@ export class MysqlConverter extends SqlConverter {
 
   protected referentialAction(_event: 'DELETE' | 'UPDATE', action: string, warn: Warn, where: string) {
     if (action !== 'SET DEFAULT') return action
-    warn('export.mysqlSetDefault', { where })
+    warn('export.mysqlSetDefault', { where, database: this.label })
     return null
   }
 

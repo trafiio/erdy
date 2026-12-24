@@ -260,7 +260,7 @@ users:
 erdy check erdy.yml
 erdy export erdy.yml --format postgres -o schema.sql
 </code></pre>
-<p>Định dạng: <code>postgres</code>, <code>mysql</code>, <code>oracle</code>, <code>mssql</code>, <code>dbml</code>, <code>prisma-postgres</code>, <code>prisma-mysql</code>, <code>prisma-mssql</code>, <code>drizzle-postgres</code>, <code>drizzle-mysql</code>. Mã thoát là 0 khi ổn, 1 khi schema có lỗi (không ghi gì) và 2 khi dùng sai hoặc không đọc được file.</p>
+<p>Định dạng: <code>postgres</code>, <code>mysql</code>, <code>mariadb</code>, <code>sqlite</code> (dùng cho cả Turso và Cloudflare D1), <code>duckdb</code>, <code>oracle</code>, <code>mssql</code>, <code>dbml</code>, <code>prisma-postgres</code>, <code>prisma-mysql</code>, <code>prisma-mssql</code>, <code>drizzle-postgres</code>, <code>drizzle-mysql</code>. Mã thoát là 0 khi ổn, 1 khi schema có lỗi (không ghi gì) và 2 khi dùng sai hoặc không đọc được file.</p>
 
 <h3 id="include">Nhiều file</h3>
 <p>Schema lớn có thể tách ra bằng <code>_include</code>. Chỉ công cụ dòng lệnh đọc được; trình soạn trên web thì không.</p>
