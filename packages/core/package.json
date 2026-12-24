@@ -1,0 +1,22 @@
+{
+  "name": "@erdy/core",
+  "version": "0.1.0",
+  "private": true,
+  "description": "Erdy schema syntax: YAML parser, SQL, DBML and ORM converters",
+  "type": "module",
+  "exports": {
+    "./convert": "./src/convert/index.ts",
+    "./i18n": "./src/i18n/index.ts",
+    "./*": "./src/*.ts"
+  },
+  "dependencies": {
+    "@dbml/parse": "^13.1.1",
+    "yaml": "^2.9.1"
+  },
+  "license": "Apache-2.0",
+  "repository": {
+    "type": "git",
+    "url": "git+https://github.com/trafiio/erdy.git",
+    "directory": "packages/core"
+  }
+}

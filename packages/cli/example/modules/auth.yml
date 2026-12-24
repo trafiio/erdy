@@ -1,0 +1,4 @@
+users:
+  id: serial pk
+  email: varchar(255) unique
+  created_at: datetime = now()

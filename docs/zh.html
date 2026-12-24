@@ -1,0 +1,293 @@
+<!DOCTYPE html>
+<html lang="zh">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Erdy — 语法参考</title>
+<link rel="stylesheet" href="./docs.css">
+<script>try { const t = localStorage.getItem('erd.theme'); if (t === 'light' || t === 'dark') document.documentElement.dataset.theme = t } catch {}</script>
+</head>
+<body>
+<div class="page">
+<nav aria-label="目录">
+  <div class="langs">
+    <a href="./" lang="en">English</a>
+    <a href="./zh.html" lang="zh" aria-current="page">中文</a>
+    <a href="./vi.html" lang="vi">Tiếng Việt</a>
+  </div>
+  <a href="https://erd.trafi.io.vn/">← 返回编辑器</a>
+  <a href="#start">快速开始</a>
+  <a href="#columns">列</a>
+  <a href="#types">数据类型</a>
+  <a href="#relations">关系</a>
+  <a href="#custom">枚举与别名</a>
+  <a href="#indexes">索引与键</a>
+  <a href="#checks">检查约束与备注</a>
+  <a href="#schemas">Schema</a>
+  <a href="#groups">表分组</a>
+  <a href="#partials">复用块</a>
+  <a href="#aliases">表别名和带空格的名称</a>
+  <a href="#expression-indexes">表达式索引和索引类型</a>
+  <a href="#records">示例数据</a>
+  <a href="#notes-project">便签和项目信息</a>
+  <a href="#orm">Prisma 与 Drizzle</a>
+  <a href="#editor-schema">在编辑器中自动补全</a>
+  <a href="#reading">查看大型图表</a>
+  <a href="#export">SQL 导出</a>
+  <a href="#dbml">导入与 DBML</a>
+  <a href="#yaml">YAML 常见问题</a>
+</nav>
+<main>
+<h1>Erdy 语法</h1>
+<p>用 YAML 描述数据库，图表会随输入实时更新。顶层的每个键是一张表，表内的每个键是一列。</p>
+
+<h2 id="start">快速开始</h2>
+<pre data-yaml><code>users:
+  id: serial pk
+  email: varchar(255) unique
+  name: string?
+
+posts:
+  id: serial pk
+  author_id: int &gt; users.id delete:cascade
+  title: string
+  created_at: datetime = now()</code></pre>
+
+<h2 id="columns">列</h2>
+<p>一列写作 <code>名称: 类型</code>，后面可以加下列任意内容，用空格分隔：</p>
+<div class="scroll"><table>
+<tr><th>语法</th><th>含义</th></tr>
+<tr><td>类型后紧跟 <code>?</code></td><td>该列允许 NULL。<strong>不加则为 NOT NULL。</strong></td></tr>
+<tr><td><code>pk</code></td><td>主键。在多列上标记即为联合主键。</td></tr>
+<tr><td><code>unique</code></td><td>唯一约束。</td></tr>
+<tr><td><code>&gt; 表.列</code></td><td>关系，见<a href="#relations">关系</a>。</td></tr>
+<tr><td><code>= 值</code></td><td>默认值，写在最后：<code>= 0</code>、<code>= 'draft'</code>、<code>= true</code>、<code>= now()</code>。</td></tr>
+</table></div>
+<p>一行写不下时使用长格式：</p>
+<pre data-yaml><code>products:
+  id: int pk
+  price:
+    type: decimal(12,2)
+    default: 0
+    check: price &gt;= 0
+    note: 含税价格</code></pre>
+<p><code>type</code> 的写法与短格式相同。<code>default</code> 适合带空格和运算符的表达式，例如 <code>default: (1 + 2)</code>。</p>
+
+<h2 id="types">数据类型</h2>
+<p>导出时，下列名称会转换为各数据库对应的类型：</p>
+<p><code>int</code> <code>bigint</code> <code>smallint</code> <code>serial</code> <code>bigserial</code> （自增） <code>string</code> <code>varchar(n)</code> <code>char(n)</code> <code>text</code> <code>bool</code> <code>date</code> <code>time</code> <code>datetime</code> <code>timestamptz</code> <code>decimal(p,s)</code> <code>float</code> <code>real</code> <code>uuid</code> <code>json</code> <code>jsonb</code> <code>blob</code></p>
+<p>加 <code>[]</code> 表示数组，例如 <code>text[]</code>（PostgreSQL 原生支持，其他数据库用 JSON）。其他单个单词的类型按原样保留。</p>
+
+<h2 id="relations">关系</h2>
+<div class="scroll"><table>
+<tr><th>运算符</th><th>含义</th><th>外键所在位置</th></tr>
+<tr><td><code>&gt;</code></td><td>多对一</td><td>本列</td></tr>
+<tr><td><code>&lt;</code></td><td>一对多</td><td>目标列</td></tr>
+<tr><td><code>-</code></td><td>一对一</td><td>本列（同时设为唯一）</td></tr>
+<tr><td><code>&lt;&gt;</code></td><td>多对多</td><td>在 SQL 中自动添加的中间表</td></tr>
+</table></div>
+<h3>ON DELETE 与 ON UPDATE</h3>
+<p>添加 <code>delete:</code> 或 <code>update:</code>，冒号后不要加空格。可选值：<code>cascade</code>、<code>restrict</code>、<code>set-null</code>、<code>set-default</code>、<code>no-action</code>。<code>set-null</code> 要求列可为空。</p>
+<pre data-yaml><code>users:
+  id: int pk
+
+posts:
+  id: int pk
+  author_id: int &gt; users.id delete:cascade update:cascade
+  editor_id: int? &gt; users.id delete:set-null</code></pre>
+<h3>复合外键</h3>
+<p>在 <code>_refs</code> 中按 <code>(a, b) &gt; 表.(x, y)</code> 列出。</p>
+<pre data-yaml><code>products:
+  shop_id: int pk
+  sku: string pk
+
+order_lines:
+  id: int pk
+  shop_id: int
+  sku: string
+  _refs:
+    - (shop_id, sku) &gt; products.(shop_id, sku) delete:cascade</code></pre>
+
+<h2 id="custom">枚举与类型别名</h2>
+<p>在 <code>_types</code> 中定义。列表是枚举；字符串是另一种类型的简称。</p>
+<pre data-yaml><code>_types:
+  order_status: [pending, paid, shipped]
+  money: decimal(12,2)
+
+orders:
+  id: int pk
+  status: order_status = 'pending'
+  total: money = 0</code></pre>
+
+<h2 id="indexes">索引与键</h2>
+<pre data-yaml><code>posts:
+  id: int pk
+  author_id: int
+  slug: string
+  created_at: datetime
+  _indexes:
+    - [author_id, created_at]        # 普通索引
+    - unique: [author_id, slug]      # 唯一约束
+    - columns: [created_at]          # 指定名称
+      name: posts_by_date</code></pre>
+<p>与主键或唯一约束重复的索引不会写入 SQL，因为数据库已经自带。</p>
+
+<h2 id="checks">检查约束与备注</h2>
+<p>列的检查约束和备注使用长格式。表级检查约束写在 <code>_checks</code> 下。<code>_note</code> 用来说明表，<code>_color</code> 设置表头颜色（十六进制色值需加引号）。</p>
+<pre data-yaml><code>events:
+  _note: 公开活动
+  _color: "#0a7755"
+  id: int pk
+  starts_at: datetime
+  ends_at: datetime
+  seats:
+    type: int = 0
+    check: seats &gt;= 0
+  _checks:
+    - ends_at &gt; starts_at</code></pre>
+<p>检查表达式会原样写入 SQL，请使用目标数据库支持的列名和函数。在图表中将鼠标悬停在表或列上即可查看备注和检查约束。</p>
+
+<h2 id="schemas">Schema</h2>
+<p>在表名前加 schema 前缀。引用时使用完整名称。</p>
+<pre data-yaml><code>auth.users:
+  id: int pk
+
+blog.posts:
+  id: int pk
+  author_id: int &gt; auth.users.id</code></pre>
+
+<h2 id="groups">表分组</h2>
+<p><code>_groups</code> 在相关的表周围画一个框。一张表只能属于一个分组。</p>
+<pre data-yaml><code>_groups:
+  content: [posts, tags]
+  accounts:
+    tables: [users]
+    color: "#7c3aed"
+    note: 登录数据
+
+users:
+  id: int pk
+posts:
+  id: int pk
+tags:
+  id: int pk</code></pre>
+
+<h2 id="partials">复用块</h2>
+<p>用 <code>_partials</code> 和 <code>_use</code> 复用列。这些列出现在 <code>_use</code> 所在位置；表中声明的同名列会覆盖复用块中的列。</p>
+<pre data-yaml><code>_partials:
+  timestamps:
+    created_at: datetime = now()
+    updated_at: datetime?
+
+users:
+  id: int pk
+  _use: timestamps
+
+posts:
+  id: int pk
+  title: string
+  _use: [timestamps]</code></pre>
+
+<h2 id="aliases">表别名和带空格的名称</h2>
+<p><code>_alias</code> 给表另起一个简短的名字，可用于关系和分组。表名和列名可以包含空格；在关系中请用双引号括起来。</p>
+<pre data-yaml><code>users:
+  _alias: U
+  id: int pk
+
+order items:
+  line no: int pk
+  user id: int > U.id
+
+order notes:
+  id: int pk
+  item: int > "order items"."line no"
+</code></pre>
+
+<h2 id="expression-indexes">表达式索引和索引类型</h2>
+<p>带括号的索引项视为 SQL 表达式；其他表达式请加上括号，如 <code>(a + b)</code>。<code>type</code> 指定索引方法。</p>
+<pre data-yaml><code>users:
+  id: int pk
+  email: string
+  tags: jsonb
+  _indexes:
+    - unique: ['lower(email)']
+    - columns: [tags]
+      type: gin
+</code></pre>
+<p>PostgreSQL 支持 <code>hash</code>、<code>gin</code>、<code>gist</code>、<code>spgist</code>、<code>brin</code>；MySQL 支持 <code>hash</code>、<code>fulltext</code>、<code>spatial</code>；Oracle 支持 <code>bitmap</code>。不支持该类型的数据库会写成普通索引并给出提示。导出 SQL Server 时省略表达式索引。</p>
+
+<h2 id="records">示例数据</h2>
+<p><code>_records</code> 按“列: 值”列出数据行。未写的列使用默认值。导出 SQL 时生成 <code>INSERT</code> 语句，把鼠标悬停在表名上可查看前五行。</p>
+<pre data-yaml><code>users:
+  id: serial pk
+  name: string
+  active: bool = true
+  _records:
+    - {id: 1, name: An}
+    - {id: 2, name: Bình, active: false}
+</code></pre>
+
+<h2 id="notes-project">便签和项目信息</h2>
+<p><code>_notes</code> 在图上放置便签，可以拖到任意位置。<code>_project</code> 为结构命名，显示在图的角落和 SQL 文件开头。</p>
+<pre data-yaml><code>_project:
+  name: Shop
+  database: PostgreSQL
+  note: 订单与支付
+
+_notes:
+  todo: |
+    把地址拆成
+    单独的表
+
+users:
+  id: int pk
+</code></pre>
+
+<h2 id="orm">Prisma 与 Drizzle</h2>
+<p>导出窗口还能生成 ORM 代码：面向 PostgreSQL、MySQL 和 SQL Server 的 <code>schema.prisma</code>，以及面向 PostgreSQL 和 MySQL 的 Drizzle <code>schema.ts</code>。仅支持导出，不能导入。</p>
+<ul>
+  <li>Prisma 文件采用 Prisma 7 格式，Prisma 8 可通过 <code>prisma7Schema()</code> 读取。</li>
+  <li>两者都在关系两端生成字段。多对多关系会生成中间表，与 SQL 导出一致。</li>
+  <li>示例数据、分组、颜色和便签不会导出。Prisma 也不支持 CHECK 约束和表达式索引。</li>
+  <li>没有主键或非空唯一列的表会被 Prisma 忽略。</li>
+</ul>
+<p>无法保留的内容会列在文件开头，运行迁移前请先阅读。</p>
+
+<h2 id="editor-schema">在编辑器中自动补全</h2>
+<p>在 <code>.yml</code> 文件开头加上下面任一注释，输入时即可获得提示和结构检查。VS Code 需要安装 Red Hat 的 YAML 扩展。</p>
+<pre><code># yaml-language-server: $schema=https://erd.trafi.io.vn/erdy.schema.json
+</code></pre>
+<p>JetBrains IDE 使用这种写法：</p>
+<pre><code># $schema: https://erd.trafi.io.vn/erdy.schema.json
+</code></pre>
+<p>Schema 只检查文件结构，无法判断关系指向的列是否存在；网页编辑器可以。</p>
+
+<h2 id="reading">查看大型图表</h2>
+<p>图表下方工具栏中的<strong>聚焦</strong>会淡化与所选表没有直接关系的内容。点击空白处取消选择。</p>
+<p>文件包含 <code>_groups</code> 时会出现<strong>分组</strong>按钮，可显示或隐藏各个分组。下载的图片只包含可见部分；SQL 和 DBML 始终包含全部内容。</p>
+
+<h2 id="export">SQL 导出</h2>
+<p><strong>导出 → SQL / DBML</strong> 生成建库脚本，支持 PostgreSQL、MySQL 8.0.16 及以上、Oracle 12c 及以上和 SQL Server。提示信息以注释形式写在脚本开头。</p>
+<div class="scroll"><table>
+<tr><th></th><th>限制</th></tr>
+<tr><td>Oracle</td><td>不支持 <code>ON UPDATE</code> 和 <code>set-default</code>。schema 即用户，需先创建。</td></tr>
+<tr><td>MySQL</td><td>不支持 <code>set-default</code>。schema 即数据库。</td></tr>
+<tr><td>SQL Server</td><td><code>restrict</code> 会变为 <code>NO ACTION</code>。它不允许级联形成环路或经两条路径到达同一张表，导出时会去掉相应外键上的动作并给出提示。</td></tr>
+</table></div>
+
+<h2 id="dbml">导入与 DBML</h2>
+<p><strong>导入</strong>可将 DBML，或 PostgreSQL、MySQL、SQL Server、Oracle 的 <code>CREATE TABLE</code> 脚本转换为 YAML。它会替换编辑器中的内容，按 Ctrl+Z 可恢复。请检查结果，尤其是类型和默认值。在导出对话框中选择 DBML 可反向转换。</p>
+<p>不会带过来的内容：多文件导入。导入 SQL 时还会忽略示例数据和表达式索引。复用块和类型别名会被展开。DBML 的列默认可为空，因此导入的列会按需加上 <code>?</code>。</p>
+
+<h2 id="yaml">YAML 常见问题</h2>
+<ul>
+<li>用空格缩进，不要用制表符。</li>
+<li>短格式中，默认值含 <code>: </code> 或 <code> #</code> 会破坏 YAML。请改用长格式并给值加引号。</li>
+<li>十六进制色值要加引号：<code>"#0a7755"</code>。</li>
+<li>表名和列名不能包含点号、括号或引号（一个点号用于分隔 schema）。</li>
+<li>本页列出的以 <code>_</code> 开头的键是设置项，不是表或列。</li>
+</ul>
+</main>
+</div>
+</body>
+</html>

@@ -1,0 +1,20 @@
+# Contributing
+
+```bash
+npm ci
+npm test
+npm run build
+```
+
+- `packages/core` is pure: no DOM, no Node. `test/architecture.test.ts`
+  enforces it.
+- What differs between databases goes in that database's converter or
+  exporter class.
+- Code, comments and file names are in English; files are kebab-case. Messages
+  shown to users go in the locale files, in `en`, `zh` and `vi`.
+- A syntax change also updates `docs/` (all three languages) and
+  `schema/erdy.schema.json`.
+- Commit messages: `<type>(<scope>): <subject>`, with a body that says why.
+
+Contributions are accepted under the Apache-2.0 licence, as in section 5 of
+[LICENSE](LICENSE).

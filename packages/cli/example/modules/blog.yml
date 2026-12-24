@@ -1,0 +1,8 @@
+_types:
+  post_status: [draft, published]
+
+posts:
+  id: serial pk
+  author_id: int > users.id delete:cascade
+  title: string
+  status: post_status = draft

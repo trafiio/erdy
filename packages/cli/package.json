@@ -1,0 +1,29 @@
+{
+  "name": "@erdy/cli",
+  "version": "0.1.0",
+  "private": true,
+  "description": "Check Erdy schema files and export them to SQL, DBML, Prisma and Drizzle",
+  "type": "module",
+  "bin": {
+    "erdy": "dist/erdy.js"
+  },
+  "files": [
+    "dist"
+  ],
+  "engines": {
+    "node": ">=20"
+  },
+  "dependencies": {
+    "@dbml/parse": "^13.1.1",
+    "yaml": "^2.9.1"
+  },
+  "devDependencies": {
+    "@erdy/core": "*"
+  },
+  "license": "Apache-2.0",
+  "repository": {
+    "type": "git",
+    "url": "git+https://github.com/trafiio/erdy.git",
+    "directory": "packages/cli"
+  }
+}

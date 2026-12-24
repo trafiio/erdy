@@ -1,0 +1,7 @@
+{
+  "//": "the package must compile without DOM, Node, React or the web app",
+  "extends": "../../tsconfig.json",
+  "compilerOptions": { "lib": ["ES2023"], "types": [] },
+  "include": ["src"],
+  "exclude": ["src/**/*.test.ts"]
+}

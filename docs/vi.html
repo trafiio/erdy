@@ -1,0 +1,293 @@
+<!DOCTYPE html>
+<html lang="vi">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Erdy — Tra cứu cú pháp</title>
+<link rel="stylesheet" href="./docs.css">
+<script>try { const t = localStorage.getItem('erd.theme'); if (t === 'light' || t === 'dark') document.documentElement.dataset.theme = t } catch {}</script>
+</head>
+<body>
+<div class="page">
+<nav aria-label="Mục lục">
+  <div class="langs">
+    <a href="./" lang="en">English</a>
+    <a href="./zh.html" lang="zh">中文</a>
+    <a href="./vi.html" lang="vi" aria-current="page">Tiếng Việt</a>
+  </div>
+  <a href="https://erd.trafi.io.vn/">← Về trình soạn</a>
+  <a href="#start">Bắt đầu nhanh</a>
+  <a href="#columns">Cột</a>
+  <a href="#types">Kiểu dữ liệu</a>
+  <a href="#relations">Quan hệ</a>
+  <a href="#custom">Enum và tên tắt</a>
+  <a href="#indexes">Index và khóa</a>
+  <a href="#checks">Check và ghi chú</a>
+  <a href="#schemas">Schema</a>
+  <a href="#groups">Nhóm bảng</a>
+  <a href="#partials">Khối dùng lại</a>
+  <a href="#aliases">Alias bảng và tên có dấu cách</a>
+  <a href="#expression-indexes">Index biểu thức và loại index</a>
+  <a href="#records">Dữ liệu mẫu</a>
+  <a href="#notes-project">Ghi chú dán và thông tin dự án</a>
+  <a href="#orm">Prisma và Drizzle</a>
+  <a href="#editor-schema">Gợi ý trong trình soạn của bạn</a>
+  <a href="#reading">Đọc sơ đồ lớn</a>
+  <a href="#export">Xuất SQL</a>
+  <a href="#dbml">Nhập và DBML</a>
+  <a href="#yaml">Lỗi YAML hay gặp</a>
+</nav>
+<main>
+<h1>Cú pháp Erdy</h1>
+<p>Mô tả cơ sở dữ liệu bằng YAML, sơ đồ cập nhật ngay khi bạn gõ. Mỗi khóa ở cấp ngoài cùng là một bảng, mỗi khóa bên trong là một cột.</p>
+
+<h2 id="start">Bắt đầu nhanh</h2>
+<pre data-yaml><code>users:
+  id: serial pk
+  email: varchar(255) unique
+  name: string?
+
+posts:
+  id: serial pk
+  author_id: int &gt; users.id delete:cascade
+  title: string
+  created_at: datetime = now()</code></pre>
+
+<h2 id="columns">Cột</h2>
+<p>Một cột viết là <code>tên: kiểu</code>, sau đó thêm các phần sau nếu cần, cách nhau bằng dấu cách:</p>
+<div class="scroll"><table>
+<tr><th>Cú pháp</th><th>Ý nghĩa</th></tr>
+<tr><td><code>?</code> ngay sau kiểu</td><td>Cột cho phép NULL. <strong>Không có dấu này thì cột là NOT NULL.</strong></td></tr>
+<tr><td><code>pk</code></td><td>Khóa chính. Đánh dấu nhiều cột để tạo khóa chính ghép.</td></tr>
+<tr><td><code>unique</code></td><td>Ràng buộc duy nhất.</td></tr>
+<tr><td><code>&gt; bảng.cột</code></td><td>Quan hệ, xem <a href="#relations">Quan hệ</a>.</td></tr>
+<tr><td><code>= giá trị</code></td><td>Giá trị mặc định, đặt cuối cùng: <code>= 0</code>, <code>= 'draft'</code>, <code>= true</code>, <code>= now()</code>.</td></tr>
+</table></div>
+<p>Khi một dòng không đủ, dùng dạng mở rộng:</p>
+<pre data-yaml><code>products:
+  id: int pk
+  price:
+    type: decimal(12,2)
+    default: 0
+    check: price &gt;= 0
+    note: Giá đã gồm thuế</code></pre>
+<p><code>type</code> viết giống dạng một dòng. <code>default</code> tiện cho biểu thức có dấu cách và toán tử, ví dụ <code>default: (1 + 2)</code>.</p>
+
+<h2 id="types">Kiểu dữ liệu</h2>
+<p>Khi xuất, các tên sau được đổi theo từng database:</p>
+<p><code>int</code> <code>bigint</code> <code>smallint</code> <code>serial</code> <code>bigserial</code> (tự tăng) <code>string</code> <code>varchar(n)</code> <code>char(n)</code> <code>text</code> <code>bool</code> <code>date</code> <code>time</code> <code>datetime</code> <code>timestamptz</code> <code>decimal(p,s)</code> <code>float</code> <code>real</code> <code>uuid</code> <code>json</code> <code>jsonb</code> <code>blob</code></p>
+<p>Thêm <code>[]</code> để khai báo mảng, ví dụ <code>text[]</code> (PostgreSQL hỗ trợ sẵn, database khác dùng JSON). Các kiểu một từ khác được giữ nguyên.</p>
+
+<h2 id="relations">Quan hệ</h2>
+<div class="scroll"><table>
+<tr><th>Toán tử</th><th>Ý nghĩa</th><th>Khóa ngoại nằm ở</th></tr>
+<tr><td><code>&gt;</code></td><td>nhiều-một</td><td>cột này</td></tr>
+<tr><td><code>&lt;</code></td><td>một-nhiều</td><td>cột đích</td></tr>
+<tr><td><code>-</code></td><td>một-một</td><td>cột này (đồng thời là unique)</td></tr>
+<tr><td><code>&lt;&gt;</code></td><td>nhiều-nhiều</td><td>bảng trung gian được thêm vào SQL</td></tr>
+</table></div>
+<h3>ON DELETE và ON UPDATE</h3>
+<p>Thêm <code>delete:</code> hoặc <code>update:</code>, không có dấu cách sau dấu hai chấm. Giá trị: <code>cascade</code>, <code>restrict</code>, <code>set-null</code>, <code>set-default</code>, <code>no-action</code>. <code>set-null</code> cần cột cho phép null.</p>
+<pre data-yaml><code>users:
+  id: int pk
+
+posts:
+  id: int pk
+  author_id: int &gt; users.id delete:cascade update:cascade
+  editor_id: int? &gt; users.id delete:set-null</code></pre>
+<h3>Khóa ngoại nhiều cột</h3>
+<p>Khai báo trong <code>_refs</code> theo dạng <code>(a, b) &gt; bảng.(x, y)</code>.</p>
+<pre data-yaml><code>products:
+  shop_id: int pk
+  sku: string pk
+
+order_lines:
+  id: int pk
+  shop_id: int
+  sku: string
+  _refs:
+    - (shop_id, sku) &gt; products.(shop_id, sku) delete:cascade</code></pre>
+
+<h2 id="custom">Enum và tên tắt</h2>
+<p>Định nghĩa trong <code>_types</code>. Danh sách là enum; chuỗi là tên tắt của một kiểu khác.</p>
+<pre data-yaml><code>_types:
+  order_status: [pending, paid, shipped]
+  money: decimal(12,2)
+
+orders:
+  id: int pk
+  status: order_status = 'pending'
+  total: money = 0</code></pre>
+
+<h2 id="indexes">Index và khóa</h2>
+<pre data-yaml><code>posts:
+  id: int pk
+  author_id: int
+  slug: string
+  created_at: datetime
+  _indexes:
+    - [author_id, created_at]        # index thường
+    - unique: [author_id, slug]      # ràng buộc unique
+    - columns: [created_at]          # đặt tên
+      name: posts_by_date</code></pre>
+<p>Index trùng với khóa chính hoặc ràng buộc unique không được đưa vào SQL, vì database đã có sẵn.</p>
+
+<h2 id="checks">Check và ghi chú</h2>
+<p>Check và ghi chú của cột dùng dạng mở rộng. Check của bảng đặt trong <code>_checks</code>. <code>_note</code> mô tả bảng, <code>_color</code> đặt màu tiêu đề (mã màu hex phải để trong nháy).</p>
+<pre data-yaml><code>events:
+  _note: Sự kiện công khai
+  _color: "#0a7755"
+  id: int pk
+  starts_at: datetime
+  ends_at: datetime
+  seats:
+    type: int = 0
+    check: seats &gt;= 0
+  _checks:
+    - ends_at &gt; starts_at</code></pre>
+<p>Biểu thức check được chép nguyên vào SQL, nên hãy dùng tên cột và hàm mà database của bạn hiểu. Rê chuột vào bảng hoặc cột trên sơ đồ để đọc ghi chú và check.</p>
+
+<h2 id="schemas">Schema</h2>
+<p>Đặt tên schema trước tên bảng. Khi tham chiếu dùng tên đầy đủ.</p>
+<pre data-yaml><code>auth.users:
+  id: int pk
+
+blog.posts:
+  id: int pk
+  author_id: int &gt; auth.users.id</code></pre>
+
+<h2 id="groups">Nhóm bảng</h2>
+<p><code>_groups</code> vẽ khung bao quanh các bảng liên quan. Một bảng chỉ thuộc một nhóm.</p>
+<pre data-yaml><code>_groups:
+  content: [posts, tags]
+  accounts:
+    tables: [users]
+    color: "#7c3aed"
+    note: Dữ liệu đăng nhập
+
+users:
+  id: int pk
+posts:
+  id: int pk
+tags:
+  id: int pk</code></pre>
+
+<h2 id="partials">Khối cột dùng lại</h2>
+<p>Dùng lại cột bằng <code>_partials</code> và <code>_use</code>. Các cột xuất hiện tại vị trí viết <code>_use</code>; cột khai báo trong bảng ghi đè cột cùng tên của khối.</p>
+<pre data-yaml><code>_partials:
+  timestamps:
+    created_at: datetime = now()
+    updated_at: datetime?
+
+users:
+  id: int pk
+  _use: timestamps
+
+posts:
+  id: int pk
+  title: string
+  _use: [timestamps]</code></pre>
+
+<h2 id="aliases">Alias bảng và tên có dấu cách</h2>
+<p><code>_alias</code> đặt thêm một tên ngắn cho bảng, dùng trong quan hệ và nhóm. Tên bảng và cột được chứa dấu cách; trong quan hệ thì đặt tên đó trong ngoặc kép.</p>
+<pre data-yaml><code>users:
+  _alias: U
+  id: int pk
+
+order items:
+  line no: int pk
+  user id: int > U.id
+
+order notes:
+  id: int pk
+  item: int > "order items"."line no"
+</code></pre>
+
+<h2 id="expression-indexes">Index biểu thức và loại index</h2>
+<p>Phần index có ngoặc tròn được hiểu là biểu thức SQL; biểu thức khác thì bọc trong ngoặc, ví dụ <code>(a + b)</code>. <code>type</code> chọn kiểu index.</p>
+<pre data-yaml><code>users:
+  id: int pk
+  email: string
+  tags: jsonb
+  _indexes:
+    - unique: ['lower(email)']
+    - columns: [tags]
+      type: gin
+</code></pre>
+<p>PostgreSQL có <code>hash</code>, <code>gin</code>, <code>gist</code>, <code>spgist</code>, <code>brin</code>; MySQL có <code>hash</code>, <code>fulltext</code>, <code>spatial</code>; Oracle có <code>bitmap</code>. Database không có loại đó sẽ viết index thường và báo lại. Xuất SQL Server bỏ index biểu thức.</p>
+
+<h2 id="records">Dữ liệu mẫu</h2>
+<p><code>_records</code> liệt kê các dòng dạng cột và giá trị. Cột không ghi sẽ lấy giá trị mặc định. Xuất SQL tạo câu <code>INSERT</code>, và rê chuột vào tên bảng sẽ thấy năm dòng đầu.</p>
+<pre data-yaml><code>users:
+  id: serial pk
+  name: string
+  active: bool = true
+  _records:
+    - {id: 1, name: An}
+    - {id: 2, name: Bình, active: false}
+</code></pre>
+
+<h2 id="notes-project">Ghi chú dán và thông tin dự án</h2>
+<p><code>_notes</code> đặt ghi chú lên sơ đồ, kéo được tới chỗ bạn muốn. <code>_project</code> đặt tên cho schema, hiện ở góc sơ đồ và đầu file SQL.</p>
+<pre data-yaml><code>_project:
+  name: Shop
+  database: PostgreSQL
+  note: Đơn hàng và thanh toán
+
+_notes:
+  todo: |
+    Tách địa chỉ
+    ra bảng riêng
+
+users:
+  id: int pk
+</code></pre>
+
+<h2 id="orm">Prisma và Drizzle</h2>
+<p>Hộp thoại xuất còn sinh code ORM: <code>schema.prisma</code> cho PostgreSQL, MySQL và SQL Server, và <code>schema.ts</code> của Drizzle cho PostgreSQL và MySQL. Chỉ xuất, chưa nhập ngược được.</p>
+<ul>
+  <li>File Prisma theo định dạng Prisma 7. Prisma 8 đọc được qua <code>prisma7Schema()</code>.</li>
+  <li>Cả hai đều có trường quan hệ ở hai phía. Quan hệ nhiều-nhiều thành bảng nối, giống trong SQL.</li>
+  <li>Dữ liệu mẫu, nhóm, màu và ghi chú dán không được xuất. Prisma cũng không có ràng buộc CHECK và index biểu thức.</li>
+  <li>Prisma bỏ qua bảng không có khóa chính hoặc cột unique bắt buộc.</li>
+</ul>
+<p>Những gì không chuyển được sẽ được liệt kê ở đầu file. Hãy đọc trước khi chạy migration.</p>
+
+<h2 id="editor-schema">Gợi ý trong trình soạn của bạn</h2>
+<p>Thêm một trong các comment sau ở đầu file <code>.yml</code> để được gợi ý và kiểm tra cấu trúc khi gõ. VS Code cần extension YAML của Red Hat.</p>
+<pre><code># yaml-language-server: $schema=https://erd.trafi.io.vn/erdy.schema.json
+</code></pre>
+<p>IDE của JetBrains dùng dạng này:</p>
+<pre><code># $schema: https://erd.trafi.io.vn/erdy.schema.json
+</code></pre>
+<p>Schema chỉ kiểm tra cấu trúc file. Nó không biết quan hệ có trỏ tới cột tồn tại hay không; trình soạn trên web thì kiểm tra được.</p>
+
+<h2 id="reading">Đọc sơ đồ lớn</h2>
+<p><strong>Tập trung</strong>, trên thanh công cụ dưới sơ đồ, làm mờ mọi thứ không phải bảng đang chọn hoặc bảng nối trực tiếp với nó. Bấm vào chỗ trống để bỏ chọn.</p>
+<p><strong>Nhóm</strong> xuất hiện khi file có <code>_groups</code>, dùng để ẩn hiện từng nhóm. Ảnh tải về chỉ gồm phần đang hiện; SQL và DBML luôn đầy đủ.</p>
+
+<h2 id="export">Xuất SQL</h2>
+<p><strong>Xuất → SQL / DBML</strong> sinh script tạo mới cơ sở dữ liệu cho PostgreSQL, MySQL 8.0.16 trở lên, Oracle 12c trở lên và SQL Server. Các lưu ý nằm dưới dạng comment ở đầu script.</p>
+<div class="scroll"><table>
+<tr><th></th><th>Giới hạn</th></tr>
+<tr><td>Oracle</td><td>Không có <code>ON UPDATE</code> và <code>set-default</code>. Schema là một user, hãy tạo trước.</td></tr>
+<tr><td>MySQL</td><td>Không có <code>set-default</code>. Schema là một database.</td></tr>
+<tr><td>SQL Server</td><td><code>restrict</code> thành <code>NO ACTION</code>. SQL Server từ chối cascade tạo thành vòng hoặc tới một bảng bằng hai đường, nên bản xuất bỏ hành động ở khóa đó và ghi lưu ý.</td></tr>
+</table></div>
+
+<h2 id="dbml">Nhập và DBML</h2>
+<p><strong>Nhập</strong> chuyển DBML hoặc script <code>CREATE TABLE</code> của PostgreSQL, MySQL, SQL Server, Oracle sang YAML. Nội dung trong khung soạn bị thay thế; nhấn Ctrl+Z để lấy lại. Hãy xem lại kết quả, nhất là kiểu và giá trị mặc định. Chọn DBML trong hộp thoại xuất để chuyển chiều ngược lại.</p>
+<p>Không được giữ lại: import nhiều file. Nhập từ SQL còn bỏ qua dữ liệu mẫu và index biểu thức. Khối dùng lại và tên tắt được khai triển. Cột DBML mặc định cho phép null, nên cột nhập vào có <code>?</code> khi cần.</p>
+
+<h2 id="yaml">Lỗi YAML hay gặp</h2>
+<ul>
+<li>Thụt dòng bằng dấu cách, không dùng tab.</li>
+<li>Ở dạng một dòng, giá trị mặc định chứa <code>: </code> hoặc <code> #</code> làm hỏng YAML. Hãy dùng dạng mở rộng và để giá trị trong nháy.</li>
+<li>Mã màu hex phải để trong nháy: <code>"#0a7755"</code>.</li>
+<li>Tên bảng và cột không được chứa dấu chấm, ngoặc hay dấu nháy (một dấu chấm dùng để tách schema).</li>
+<li>Các khóa bắt đầu bằng <code>_</code> liệt kê ở trang này là thiết lập, không phải bảng hay cột.</li>
+</ul>
+</main>
+</div>
+</body>
+</html>

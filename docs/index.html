@@ -1,0 +1,293 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Erdy — Syntax reference</title>
+<link rel="stylesheet" href="./docs.css">
+<script>try { const t = localStorage.getItem('erd.theme'); if (t === 'light' || t === 'dark') document.documentElement.dataset.theme = t } catch {}</script>
+</head>
+<body>
+<div class="page">
+<nav aria-label="Contents">
+  <div class="langs">
+    <a href="./" lang="en" aria-current="page">English</a>
+    <a href="./zh.html" lang="zh">中文</a>
+    <a href="./vi.html" lang="vi">Tiếng Việt</a>
+  </div>
+  <a href="https://erd.trafi.io.vn/">← Back to the editor</a>
+  <a href="#start">Quick start</a>
+  <a href="#columns">Columns</a>
+  <a href="#types">Data types</a>
+  <a href="#relations">Relationships</a>
+  <a href="#custom">Enums and aliases</a>
+  <a href="#indexes">Indexes and keys</a>
+  <a href="#checks">Checks and notes</a>
+  <a href="#schemas">Schemas</a>
+  <a href="#groups">Table groups</a>
+  <a href="#partials">Partials</a>
+  <a href="#aliases">Table aliases and names with spaces</a>
+  <a href="#expression-indexes">Expression indexes and index types</a>
+  <a href="#records">Sample data</a>
+  <a href="#notes-project">Sticky notes and project</a>
+  <a href="#orm">Prisma and Drizzle</a>
+  <a href="#editor-schema">Autocomplete in your editor</a>
+  <a href="#reading">Reading large diagrams</a>
+  <a href="#export">SQL export</a>
+  <a href="#dbml">Import and DBML</a>
+  <a href="#yaml">YAML pitfalls</a>
+</nav>
+<main>
+<h1>Erdy syntax</h1>
+<p>Describe your database in YAML and the diagram updates as you type. Each top-level key is a table, and each key inside it is a column.</p>
+
+<h2 id="start">Quick start</h2>
+<pre data-yaml><code>users:
+  id: serial pk
+  email: varchar(255) unique
+  name: string?
+
+posts:
+  id: serial pk
+  author_id: int &gt; users.id delete:cascade
+  title: string
+  created_at: datetime = now()</code></pre>
+
+<h2 id="columns">Columns</h2>
+<p>A column is <code>name: type</code> followed by any of these, separated by spaces:</p>
+<div class="scroll"><table>
+<tr><th>Syntax</th><th>Meaning</th></tr>
+<tr><td><code>?</code> right after the type</td><td>The column accepts NULL. <strong>Without it the column is NOT NULL.</strong></td></tr>
+<tr><td><code>pk</code></td><td>Primary key. Mark several columns for a composite key.</td></tr>
+<tr><td><code>unique</code></td><td>Unique constraint.</td></tr>
+<tr><td><code>&gt; table.column</code></td><td>Relationship, see <a href="#relations">Relationships</a>.</td></tr>
+<tr><td><code>= value</code></td><td>Default value. Put it last: <code>= 0</code>, <code>= 'draft'</code>, <code>= true</code>, <code>= now()</code>.</td></tr>
+</table></div>
+<p>When a column needs more than one line, use the long form:</p>
+<pre data-yaml><code>products:
+  id: int pk
+  price:
+    type: decimal(12,2)
+    default: 0
+    check: price &gt;= 0
+    note: Price including tax</code></pre>
+<p><code>type</code> takes the same text as the short form. <code>default</code> is useful for expressions that contain spaces and operators, such as <code>default: (1 + 2)</code>.</p>
+
+<h2 id="types">Data types</h2>
+<p>These names are translated for each database on export:</p>
+<p><code>int</code> <code>bigint</code> <code>smallint</code> <code>serial</code> <code>bigserial</code> (auto increment) <code>string</code> <code>varchar(n)</code> <code>char(n)</code> <code>text</code> <code>bool</code> <code>date</code> <code>time</code> <code>datetime</code> <code>timestamptz</code> <code>decimal(p,s)</code> <code>float</code> <code>real</code> <code>uuid</code> <code>json</code> <code>jsonb</code> <code>blob</code></p>
+<p>Add <code>[]</code> for an array, such as <code>text[]</code> (native in PostgreSQL, JSON elsewhere). Any other one-word type is kept as written.</p>
+
+<h2 id="relations">Relationships</h2>
+<div class="scroll"><table>
+<tr><th>Operator</th><th>Meaning</th><th>Foreign key lives on</th></tr>
+<tr><td><code>&gt;</code></td><td>many to one</td><td>this column</td></tr>
+<tr><td><code>&lt;</code></td><td>one to many</td><td>the target column</td></tr>
+<tr><td><code>-</code></td><td>one to one</td><td>this column (also made unique)</td></tr>
+<tr><td><code>&lt;&gt;</code></td><td>many to many</td><td>a junction table added to the SQL</td></tr>
+</table></div>
+<h3>ON DELETE and ON UPDATE</h3>
+<p>Add <code>delete:</code> or <code>update:</code> with no space after the colon. Values: <code>cascade</code>, <code>restrict</code>, <code>set-null</code>, <code>set-default</code>, <code>no-action</code>. <code>set-null</code> needs a nullable column.</p>
+<pre data-yaml><code>users:
+  id: int pk
+
+posts:
+  id: int pk
+  author_id: int &gt; users.id delete:cascade update:cascade
+  editor_id: int? &gt; users.id delete:set-null</code></pre>
+<h3>Composite foreign keys</h3>
+<p>List them under <code>_refs</code> as <code>(a, b) &gt; table.(x, y)</code>.</p>
+<pre data-yaml><code>products:
+  shop_id: int pk
+  sku: string pk
+
+order_lines:
+  id: int pk
+  shop_id: int
+  sku: string
+  _refs:
+    - (shop_id, sku) &gt; products.(shop_id, sku) delete:cascade</code></pre>
+
+<h2 id="custom">Enums and aliases</h2>
+<p>Define them under <code>_types</code>. A list is an enum; a string is a short name for another type.</p>
+<pre data-yaml><code>_types:
+  order_status: [pending, paid, shipped]
+  money: decimal(12,2)
+
+orders:
+  id: int pk
+  status: order_status = 'pending'
+  total: money = 0</code></pre>
+
+<h2 id="indexes">Indexes and keys</h2>
+<pre data-yaml><code>posts:
+  id: int pk
+  author_id: int
+  slug: string
+  created_at: datetime
+  _indexes:
+    - [author_id, created_at]        # plain index
+    - unique: [author_id, slug]      # unique constraint
+    - columns: [created_at]          # named
+      name: posts_by_date</code></pre>
+<p>An index that repeats the primary key or a unique constraint is left out of the SQL, because the database already has one.</p>
+
+<h2 id="checks">Checks and notes</h2>
+<p>Column checks and notes use the long form. Table checks go under <code>_checks</code>. <code>_note</code> describes a table and <code>_color</code> sets its header colour (quote hex colours).</p>
+<pre data-yaml><code>events:
+  _note: Public events
+  _color: "#0a7755"
+  id: int pk
+  starts_at: datetime
+  ends_at: datetime
+  seats:
+    type: int = 0
+    check: seats &gt;= 0
+  _checks:
+    - ends_at &gt; starts_at</code></pre>
+<p>Check expressions are copied into the SQL as written, so use column names and functions your database understands. Hover a table or column in the diagram to read notes and checks.</p>
+
+<h2 id="schemas">Schemas</h2>
+<p>Prefix the table name with a schema. References use the full name.</p>
+<pre data-yaml><code>auth.users:
+  id: int pk
+
+blog.posts:
+  id: int pk
+  author_id: int &gt; auth.users.id</code></pre>
+
+<h2 id="groups">Table groups</h2>
+<p><code>_groups</code> draws a frame around related tables. A table can belong to one group.</p>
+<pre data-yaml><code>_groups:
+  content: [posts, tags]
+  accounts:
+    tables: [users]
+    color: "#7c3aed"
+    note: Sign-in data
+
+users:
+  id: int pk
+posts:
+  id: int pk
+tags:
+  id: int pk</code></pre>
+
+<h2 id="partials">Partials</h2>
+<p>Reuse columns with <code>_partials</code> and <code>_use</code>. The columns appear where <code>_use</code> is written, and a column declared in the table overrides the one from the partial.</p>
+<pre data-yaml><code>_partials:
+  timestamps:
+    created_at: datetime = now()
+    updated_at: datetime?
+
+users:
+  id: int pk
+  _use: timestamps
+
+posts:
+  id: int pk
+  title: string
+  _use: [timestamps]</code></pre>
+
+<h2 id="aliases">Table aliases and names with spaces</h2>
+<p><code>_alias</code> gives a table a short second name for relations and groups. Table and column names may contain spaces; put them in double quotes in a relation.</p>
+<pre data-yaml><code>users:
+  _alias: U
+  id: int pk
+
+order items:
+  line no: int pk
+  user id: int > U.id
+
+order notes:
+  id: int pk
+  item: int > "order items"."line no"
+</code></pre>
+
+<h2 id="expression-indexes">Expression indexes and index types</h2>
+<p>An index part with brackets is an SQL expression; wrap other expressions in brackets, such as <code>(a + b)</code>. <code>type</code> picks the index method.</p>
+<pre data-yaml><code>users:
+  id: int pk
+  email: string
+  tags: jsonb
+  _indexes:
+    - unique: ['lower(email)']
+    - columns: [tags]
+      type: gin
+</code></pre>
+<p>PostgreSQL has <code>hash</code>, <code>gin</code>, <code>gist</code>, <code>spgist</code> and <code>brin</code>; MySQL <code>hash</code>, <code>fulltext</code> and <code>spatial</code>; Oracle <code>bitmap</code>. A database without the type writes a normal index and says so. SQL Server export leaves out expression indexes.</p>
+
+<h2 id="records">Sample data</h2>
+<p><code>_records</code> lists rows as column and value pairs. Columns left out take their default. SQL export writes them as <code>INSERT</code> statements, and hovering the table name shows the first five.</p>
+<pre data-yaml><code>users:
+  id: serial pk
+  name: string
+  active: bool = true
+  _records:
+    - {id: 1, name: An}
+    - {id: 2, name: Bình, active: false}
+</code></pre>
+
+<h2 id="notes-project">Sticky notes and project</h2>
+<p><code>_notes</code> puts notes on the diagram; drag them where you like. <code>_project</code> names the schema, shown in the corner of the diagram and at the top of the SQL.</p>
+<pre data-yaml><code>_project:
+  name: Shop
+  database: PostgreSQL
+  note: Orders and payments
+
+_notes:
+  todo: |
+    Split addresses
+    into their own table
+
+users:
+  id: int pk
+</code></pre>
+
+<h2 id="orm">Prisma and Drizzle</h2>
+<p>The export dialog also writes ORM code: <code>schema.prisma</code> for PostgreSQL, MySQL and SQL Server, and a Drizzle <code>schema.ts</code> for PostgreSQL and MySQL. Export only; ORM files cannot be imported.</p>
+<ul>
+  <li>The Prisma file uses the Prisma 7 format. Prisma 8 can read it with <code>prisma7Schema()</code>.</li>
+  <li>Both get relation fields on each side. A many-to-many relation becomes a junction table, as in the SQL.</li>
+  <li>Sample rows, groups, colours and sticky notes are not exported. Prisma also has no CHECK constraints and no expression indexes.</li>
+  <li>Prisma ignores a table without a primary key or a required unique column.</li>
+</ul>
+<p>Whatever could not be carried over is listed at the top of the file. Read those notes before running a migration.</p>
+
+<h2 id="editor-schema">Autocomplete in your editor</h2>
+<p>Put one of these comments at the top of a <code>.yml</code> file to get suggestions and structure checks while typing. VS Code needs the YAML extension by Red Hat.</p>
+<pre><code># yaml-language-server: $schema=https://erd.trafi.io.vn/erdy.schema.json
+</code></pre>
+<p>JetBrains IDEs use this form:</p>
+<pre><code># $schema: https://erd.trafi.io.vn/erdy.schema.json
+</code></pre>
+<p>The schema checks the shape of the file. It cannot tell whether a relation points at a column that exists; the web editor does.</p>
+
+<h2 id="reading">Reading large diagrams</h2>
+<p><strong>Focus</strong>, in the toolbar below the diagram, dims everything that is not the selected table or one relation away from it. Click empty space to clear the selection.</p>
+<p><strong>Groups</strong> appears when the file has <code>_groups</code> and shows or hides each group. Image downloads contain what is visible; SQL and DBML always contain everything.</p>
+
+<h2 id="export">SQL export</h2>
+<p><strong>Export → SQL / DBML</strong> generates scripts that create a new database for PostgreSQL, MySQL 8.0.16 or later, Oracle 12c or later, and SQL Server. Warnings appear as comments at the top of the script.</p>
+<div class="scroll"><table>
+<tr><th></th><th>Limits</th></tr>
+<tr><td>Oracle</td><td>No <code>ON UPDATE</code> and no <code>set-default</code>. A schema is a user, so create it first.</td></tr>
+<tr><td>MySQL</td><td>No <code>set-default</code>. A schema is a database.</td></tr>
+<tr><td>SQL Server</td><td><code>restrict</code> becomes <code>NO ACTION</code>. It rejects cascades that form a cycle or reach a table by two paths, so the export drops the action from such a key and says so in a warning.</td></tr>
+</table></div>
+
+<h2 id="dbml">Import and DBML</h2>
+<p><strong>Import</strong> converts DBML or <code>CREATE TABLE</code> scripts from PostgreSQL, MySQL, SQL Server or Oracle. It replaces the editor content; press Ctrl+Z to get it back. Review the result, especially types and defaults. Choose DBML in the export dialog to go the other way.</p>
+<p>Not carried over: multi-file imports. SQL import also skips sample rows and expression indexes. Partials and type aliases are expanded. DBML columns are nullable unless marked, so imported columns get a <code>?</code> where needed.</p>
+
+<h2 id="yaml">YAML pitfalls</h2>
+<ul>
+<li>Indent with spaces, not tabs.</li>
+<li>In the short form, a default containing <code>: </code> or <code> #</code> breaks YAML. Use the long form and quote the value.</li>
+<li>Quote hex colours: <code>"#0a7755"</code>.</li>
+<li>Table and column names cannot contain dots, brackets or quotes (one dot separates a schema).</li>
+<li>Keys starting with <code>_</code> listed on this page are settings, not tables or columns.</li>
+</ul>
+</main>
+</div>
+</body>
+</html>

@@ -1,0 +1,83 @@
+import { readFileSync } from 'node:fs'
+import { fileURLToPath } from 'node:url'
+import { describe, expect, it } from 'vitest'
+import en from './locales/en.json'
+import vi from './locales/vi.json'
+import zh from './locales/zh.json'
+import { run } from './run'
+
+function cli(argv: string[], files: Record<string, string>) {
+  const out: string[] = [], err: string[] = [], written: Record<string, string> = {}
+  const code = run(argv, {
+    read: (path) => files[path] ?? null,
+    write: (path, text) => void (written[path] = text),
+    out: (text) => out.push(text),
+    err: (text) => err.push(text),
+    languages: ['en'],
+  })
+  return { code, out: out.join('\n'), err: err.join('\n'), written }
+}
+
+const project = {
+  'db/erdy.yml': '_project: {name: Shop}\n_include: [modules/auth.yml, modules/blog.yml]\n',
+  'db/modules/auth.yml': '_project: {name: ignored}\n_types:\n  status: [on, off]\nusers:\n  id: int pk\n  state: status\n',
+  'db/modules/blog.yml': '_include: auth.yml\nposts:\n  id: int pk\n  author_id: int > users.id\n  state: status\n',
+}
+
+describe('erdy check', () => {
+  it('merges included files, each read once', () => {
+    expect(cli(['check', 'db/erdy.yml'], project)).toMatchObject({ code: 0, out: 'No errors: 2 tables, 1 relations, 3 files' })
+  })
+
+  it('points at the file and line of each problem', () => {
+    const files = { ...project, 'db/modules/blog.yml': 'posts:\n  id: int pk\n  author_id: int > nobody.id\nusers:\n  id: int\n' }
+    const { code, err } = cli(['check', 'db/erdy.yml'], files)
+    expect(code).toBe(1)
+    expect(err).toContain('db/modules/blog.yml:4: Table "users" is already defined in db/modules/auth.yml')
+    expect(err).toContain('db/modules/blog.yml:3: Table "nobody" does not exist')
+  })
+
+  it.each([
+    ['_include: gone.yml\n', 'a.yml:1: Cannot read "gone.yml"'],
+    ['_include: a.yml\n', '"a.yml" includes itself'],
+    ['_include: /etc/passwd\n', '_include takes a relative path'],
+    ['t:\n  id: [\n', 'a.yml:3: YAML'],
+  ])('rejects %j', (text, message) => {
+    const { code, err } = cli(['check', 'a.yml'], { 'a.yml': text })
+    expect(code).toBe(1)
+    expect(err).toContain(message)
+  })
+
+  it('reports usage mistakes with code 2', () => {
+    expect(cli([], {}).code).toBe(2)
+    expect(cli(['draw', 'a.yml'], {}).code).toBe(2)
+    expect(cli(['check'], {}).code).toBe(2)
+    expect(cli(['check', 'a.yml'], {}).err).toBe('Cannot read "a.yml"')
+    expect(cli(['export', 'db/erdy.yml', '--format', 'xml'], project).err).toContain('prisma-postgres')
+  })
+})
+
+describe('erdy export', () => {
+  it('writes the merged schema to the screen or a file', () => {
+    expect(cli(['export', 'db/erdy.yml', '-f', 'postgres'], project).out).toContain('CREATE TABLE "posts"')
+    const { code, written, out } = cli(['export', 'db/erdy.yml', '-f', 'prisma-postgres', '-o', 'out/schema.prisma'], project)
+    expect([code, out]).toEqual([0, ''])
+    expect(written['out/schema.prisma']).toContain('// Shop')
+  })
+
+  it('writes nothing when the schema has errors', () => {
+    const { code, out, written } = cli(['export', 'a.yml', '-f', 'mysql', '-o', 'x.sql'], { 'a.yml': 't:\n  id: int > no.id\n' })
+    expect([code, out, written]).toEqual([1, '', {}])
+  })
+})
+
+it('has the same messages in every language', () => {
+  expect(Object.keys(zh)).toEqual(Object.keys(en))
+  expect(Object.keys(vi)).toEqual(Object.keys(en))
+})
+
+it('runs on the example project', () => {
+  const read = (path: string) => readFileSync(fileURLToPath(new URL(`../example/${path}`, import.meta.url)), 'utf8')
+  const files = Object.fromEntries(['erdy.yml', 'modules/auth.yml', 'modules/blog.yml'].map((path) => [path, read(path)]))
+  expect(cli(['check', 'erdy.yml'], files)).toMatchObject({ code: 0, err: '' })
+})

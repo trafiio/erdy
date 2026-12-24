@@ -1,0 +1,42 @@
+# @erdy/cli
+
+Checks [Erdy](https://erd.trafi.io.vn/) schema files and exports them to SQL,
+DBML, Prisma and Drizzle. Not published to npm yet.
+
+```bash
+erdy check erdy.yml
+erdy export erdy.yml --format postgres -o schema.sql
+erdy export erdy.yml -f prisma-postgres -o prisma/schema.prisma
+```
+
+Formats: `postgres`, `mysql`, `oracle`, `mssql`, `dbml`, `prisma-postgres`,
+`prisma-mysql`, `prisma-mssql`, `drizzle-postgres`, `drizzle-mysql`.
+
+Exit code: `0` fine, `1` the schema has errors (nothing is written), `2`
+wrong usage or an unreadable file. Messages follow `LANG`, or `--lang en|zh|vi`.
+
+## Splitting a schema into files
+
+```yaml
+# erdy.yml
+_project:
+  name: Blog
+_include:
+  - modules/auth.yml
+  - modules/blog.yml
+```
+
+- Paths are relative to the file that names them. Included files may include
+  others; a file is read once.
+- Tables, `_types`, `_partials`, `_groups` and `_notes` of all files are
+  merged, so a file may use what another one defines. Defining a name twice is
+  an error.
+- `_project` is read from the entry file only.
+- Check the entry file: a module alone may refer to tables it does not have.
+
+The web editor does not read `_include`. See [`example/`](example).
+
+## Developing
+
+From the repository root: `npm run build:cli`, then
+`node packages/cli/dist/erdy.js check packages/cli/example/erdy.yml`.

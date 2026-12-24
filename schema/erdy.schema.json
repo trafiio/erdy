@@ -1,0 +1,127 @@
+{
+  "$schema": "http://json-schema.org/draft-07/schema#",
+  "$id": "https://erd.trafi.io.vn/erdy.schema.json",
+  "title": "Erdy diagram",
+  "description": "Each top-level key is a table. Keys starting with _ are settings. Syntax: https://erd.trafi.io.vn/docs/",
+  "type": ["object", "null"],
+  "properties": {
+    "_include": {
+      "description": "Other files to merge in, as relative paths. Needs the Erdy command-line tool.",
+      "anyOf": [{ "type": "string" }, { "type": "array", "items": { "type": "string" } }]
+    },
+    "_project": {
+      "description": "Name of the schema, shown on the diagram and in the SQL.",
+      "type": ["object", "null"],
+      "properties": {
+        "name": { "$ref": "#/definitions/text" },
+        "database": { "$ref": "#/definitions/text" },
+        "note": { "$ref": "#/definitions/text" }
+      },
+      "additionalProperties": false
+    },
+    "_types": {
+      "description": "A list is an enum; a string is another name for a type.",
+      "type": ["object", "null"],
+      "propertyNames": { "pattern": "^[A-Za-z_]\\w*$" },
+      "additionalProperties": {
+        "anyOf": [
+          { "type": "array", "minItems": 1, "uniqueItems": true, "items": { "$ref": "#/definitions/text" } },
+          { "type": "string", "pattern": "^\\s*[A-Za-z_]\\w*\\s*(\\([^)]*\\))?(\\[\\])?\\s*$" }
+        ]
+      }
+    },
+    "_partials": {
+      "description": "Reusable columns, added to a table with _use.",
+      "type": ["object", "null"],
+      "additionalProperties": { "type": "object", "additionalProperties": { "$ref": "#/definitions/column" } }
+    },
+    "_groups": {
+      "description": "Frames around related tables. A table belongs to one group.",
+      "type": ["object", "null"],
+      "additionalProperties": {
+        "anyOf": [
+          { "$ref": "#/definitions/names" },
+          {
+            "type": "object",
+            "required": ["tables"],
+            "properties": {
+              "tables": { "$ref": "#/definitions/names" },
+              "color": { "$ref": "#/definitions/color" },
+              "note": { "$ref": "#/definitions/text" }
+            }
+          }
+        ]
+      }
+    },
+    "_notes": {
+      "description": "Sticky notes on the diagram, \"name: text\".",
+      "type": ["object", "null"],
+      "additionalProperties": { "$ref": "#/definitions/text" }
+    }
+  },
+  "additionalProperties": { "$ref": "#/definitions/table" },
+  "definitions": {
+    "text": { "type": ["string", "number", "boolean"] },
+    "names": { "type": "array", "items": { "type": "string" } },
+    "color": { "type": "string", "pattern": "^(#[0-9a-fA-F]{3}|#[0-9a-fA-F]{6}|[a-z]+)$" },
+    "table": {
+      "type": ["object", "null"],
+      "properties": {
+        "_alias": { "type": "string", "description": "A short second name for relations and groups." },
+        "_note": { "$ref": "#/definitions/text", "description": "Describes the table." },
+        "_color": { "$ref": "#/definitions/color", "description": "Header colour; quote hex colours." },
+        "_use": {
+          "description": "Partial columns to add here.",
+          "anyOf": [{ "type": "string" }, { "$ref": "#/definitions/names" }]
+        },
+        "_indexes": {
+          "description": "[a, b], \"unique: [a, b]\" or { columns, unique, type, name }. A part with brackets is an expression.",
+          "type": "array",
+          "items": { "$ref": "#/definitions/index" }
+        },
+        "_refs": {
+          "description": "Composite foreign keys: (a, b) > table.(x, y)",
+          "type": "array",
+          "items": { "type": "string", "pattern": "^\\s*\\([^)]+\\)\\s*(<>|>|<|-)\\s*.+\\.\\([^)]+\\)" }
+        },
+        "_checks": { "description": "Table checks, copied into the SQL.", "$ref": "#/definitions/names" },
+        "_records": { "description": "Sample rows, column: value.", "type": "array", "items": { "type": "object" } }
+      },
+      "additionalProperties": { "$ref": "#/definitions/column" }
+    },
+    "column": {
+      "description": "type[?] [pk] [unique] [> table.column] [delete:cascade] [= default]",
+      "anyOf": [
+        { "$ref": "#/definitions/columnLine" },
+        {
+          "type": "object",
+          "required": ["type"],
+          "properties": {
+            "type": { "$ref": "#/definitions/columnLine" },
+            "note": { "$ref": "#/definitions/text" },
+            "check": { "$ref": "#/definitions/text" },
+            "default": { "$ref": "#/definitions/text" }
+          },
+          "additionalProperties": false
+        }
+      ]
+    },
+    "columnLine": { "type": "string", "pattern": "^\\s*[A-Za-z_]\\w*(\\s*\\([^)]*\\))?(\\[\\])?\\??(\\s|$)" },
+    "index": {
+      "anyOf": [
+        { "type": "string" },
+        { "type": "array", "minItems": 1, "items": { "type": "string" } },
+        {
+          "type": "object",
+          "properties": {
+            "columns": { "anyOf": [{ "type": "string" }, { "$ref": "#/definitions/names" }] },
+            "unique": { "anyOf": [{ "type": "boolean" }, { "type": "string" }, { "$ref": "#/definitions/names" }] },
+            "name": { "type": "string" },
+            "type": { "type": "string", "examples": ["btree", "hash", "gin", "gist", "brin", "fulltext", "spatial", "bitmap"] }
+          },
+          "additionalProperties": false
+        }
+      ]
+    }
+  }
+}

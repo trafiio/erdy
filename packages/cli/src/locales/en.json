@@ -1,0 +1,13 @@
+{
+  "cli.usage": "Usage:\n  erdy check <file>\n  erdy export <file> --format <format> [-o <output>]\n\nFormats: {formats}\n\nOptions:\n  -f, --format <format>  what to write\n  -o, --output <path>    write to a file instead of the screen\n      --lang <en|zh|vi>  language of messages\n  -h, --help\n  -v, --version\n\nExit code: 0 fine, 1 the schema has errors, 2 wrong usage or unreadable file.",
+  "cli.unknownCommand": "Unknown command \"{command}\"",
+  "cli.needsFile": "Which file? Give one schema file",
+  "cli.needsFormat": "--format must be one of: {formats}",
+  "cli.cannotRead": "Cannot read \"{path}\"",
+  "cli.cannotWrite": "Cannot write \"{path}\": {reason}",
+  "cli.ok": "No errors: {tables} tables, {refs} relations, {files} files",
+  "cli.failed": "{count} errors",
+  "cli.failed_one": "{count} error",
+  "cli.written": "Written to {path}",
+  "cli.warning": "warning: {text}"
+}
