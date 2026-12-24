@@ -3,7 +3,7 @@
 ```bash
 npm ci
 npm test
-npm run test:outputs   # Prisma, TypeScript and PostgreSQL on the generated files
+npm run test:outputs   # Prisma, TypeScript and databases; MariaDB needs MARIADB_URL
 npm run build
 ```
 

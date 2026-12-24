@@ -260,7 +260,7 @@ users:
 erdy check erdy.yml
 erdy export erdy.yml --format postgres -o schema.sql
 </code></pre>
-<p>格式：<code>postgres</code>、<code>mysql</code>、<code>oracle</code>、<code>mssql</code>、<code>dbml</code>、<code>prisma-postgres</code>、<code>prisma-mysql</code>、<code>prisma-mssql</code>、<code>drizzle-postgres</code>、<code>drizzle-mysql</code>。退出码：0 表示正常，1 表示结构有错误（不写入任何内容），2 表示用法错误或文件无法读取。</p>
+<p>格式：<code>postgres</code>、<code>mysql</code>、<code>mariadb</code>、<code>sqlite</code>（也适用于 Turso 和 Cloudflare D1）、<code>duckdb</code>、<code>oracle</code>、<code>mssql</code>、<code>dbml</code>、<code>prisma-postgres</code>、<code>prisma-mysql</code>、<code>prisma-mssql</code>、<code>drizzle-postgres</code>、<code>drizzle-mysql</code>。退出码：0 表示正常，1 表示结构有错误（不写入任何内容），2 表示用法错误或文件无法读取。</p>
 
 <h3 id="include">多个文件</h3>
 <p>大型结构可以用 <code>_include</code> 拆分。只有命令行工具支持，网页编辑器不支持。</p>
@@ -290,7 +290,7 @@ _include:
 <p>文件包含 <code>_groups</code> 时会出现<strong>分组</strong>按钮，可显示或隐藏各个分组。下载的图片只包含可见部分；SQL 和 DBML 始终包含全部内容。</p>
 
 <h2 id="export">SQL 导出</h2>
-<p><strong>导出 → SQL / DBML</strong> 生成建库脚本，支持 PostgreSQL、MySQL 8.0.16 及以上、Oracle 12c 及以上和 SQL Server。提示信息以注释形式写在脚本开头。</p>
+<p><strong>导出 → SQL / DBML</strong> 生成建库脚本，支持 PostgreSQL、MySQL 8.0.16 及以上、MariaDB、SQLite、DuckDB、Oracle 12c 及以上和 SQL Server。提示信息以注释形式写在脚本开头。</p>
 <div class="scroll"><table>
 <tr><th></th><th>限制</th></tr>
 <tr><td>Oracle</td><td>不支持 <code>ON UPDATE</code> 和 <code>set-default</code>。schema 即用户，需先创建。</td></tr>
@@ -299,7 +299,7 @@ _include:
 </table></div>
 
 <h2 id="dbml">导入与 DBML</h2>
-<p><strong>导入</strong>可将 DBML，或 PostgreSQL、MySQL、SQL Server、Oracle 的 <code>CREATE TABLE</code> 脚本转换为 YAML。它会替换编辑器中的内容，按 Ctrl+Z 可恢复。请检查结果，尤其是类型和默认值。在导出对话框中选择 DBML 可反向转换。</p>
+<p><strong>导入</strong>可将 DBML，或 PostgreSQL、MySQL、MariaDB、SQLite、DuckDB、SQL Server、Oracle 的 <code>CREATE TABLE</code> 脚本转换为 YAML。它会替换编辑器中的内容，按 Ctrl+Z 可恢复。请检查结果，尤其是类型和默认值。在导出对话框中选择 DBML 可反向转换。</p>
 <p>不会带过来的内容：多文件导入。导入 SQL 时还会忽略示例数据和表达式索引。复用块和类型别名会被展开。DBML 的列默认可为空，因此导入的列会按需加上 <code>?</code>。</p>
 
 <h2 id="yaml">YAML 常见问题</h2>

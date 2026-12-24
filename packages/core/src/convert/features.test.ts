@@ -120,14 +120,17 @@ describe('DBML and SQL import', () => {
     const before = ok(full)
     const { yaml } = await importSchema(toSql(before, d).sql, d)
     const after = ok(yaml)
-    expect(shape(after)).toEqual(shape(before))
-    const extra = after.tables.find((x) => x.name === 'blog.extra')!
+    // these have no schemas to create, or none a key can cross, so blog.extra was exported as blog_extra
+    const extraName = ['mariadb', 'sqlite', 'duckdb'].includes(d) ? 'blog_extra' : 'blog.extra'
+    expect(shape(after)).toEqual(JSON.parse(JSON.stringify(shape(before)).replaceAll('blog.extra', extraName)))
+    const extra = after.tables.find((x) => x.name === extraName)!
     expect(extra.note).toBe('table note')
     expect(extra.columns.find((c) => c.name === 's')).toMatchObject({ note: 'column note', def: "'it''s'" })
     expect(extra.indexes).toHaveLength(2)
     const status = after.tables.find((x) => x.name === 'posts')!.columns.find((c) => c.name === 'status')!
     expect(status.enum!.values).toEqual(['draft', 'published', 'archived'])
-    expect(after.refs.find((r) => r.from.table === 'child')!.onDelete).toBe('set null')
+    // DuckDB has no referential actions
+    expect(after.refs.find((r) => r.from.table === 'child')!.onDelete).toBe(d === 'duckdb' ? undefined : 'set null')
   })
   it('reads the style of dump tools', async () => {
     const pg = "SET x = 1;\nCREATE TABLE public.a (\n id integer NOT NULL,\n n character varying(5) DEFAULT 'x'::character varying\n);\nALTER TABLE ONLY public.a ALTER COLUMN id SET DEFAULT nextval('public.a_id_seq'::regclass);\nALTER TABLE ONLY public.a\n ADD CONSTRAINT a_pkey PRIMARY KEY (id);"

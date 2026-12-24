@@ -2,7 +2,7 @@
 import type { Warn } from '../../i18n'
 import type { Actions, RelationOp } from '../../schema/model'
 
-export type Dialect = 'postgres' | 'mysql' | 'mssql' | 'oracle'
+export type Dialect = 'postgres' | 'mysql' | 'mariadb' | 'sqlite' | 'duckdb' | 'mssql' | 'oracle'
 export type SourceFormat = 'dbml' | Dialect
 
 export interface ImportColumn {

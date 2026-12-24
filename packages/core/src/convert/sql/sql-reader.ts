@@ -30,7 +30,7 @@ interface PendingRel extends Actions {
 const STOP = new Set(('NOT NULL DEFAULT PRIMARY UNIQUE REFERENCES CHECK CONSTRAINT AUTO_INCREMENT IDENTITY GENERATED COMMENT COLLATE ' +
   'ON ENABLE DISABLE AS KEY CHARSET SPARSE ROWGUIDCOL').split(' '))
 
-const columnList = (group: Cursor) => group.split().map((c) => ({ name: c.tokens[0].value, simple: !c.tokens[1] || ['ASC', 'DESC', '('].includes(c.tokens[1].up) }))
+const columnList = (group: Cursor) => group.split().map((c) => ({ name: c.tokens[0].value, simple: !c.tokens[1] || ['ASC', 'DESC', 'COLLATE', '('].includes(c.tokens[1].up) }))
 const names = (group: Cursor) => columnList(group).map((c) => c.name)
 
 function actions(c: Cursor) {
@@ -233,7 +233,7 @@ export function readSql(source: string, syntax: SqlSyntax, locale: Locale): Impo
       else if (c.take('CHECK')) {
         const group = c.group()
         if (group && !applyEnumCheck(table, group)) col.checks.push(portable(group))
-      } else if (c.take('AUTO_INCREMENT')) col.increment = true
+      } else if (c.take('AUTO_INCREMENT') || c.take('AUTOINCREMENT')) col.increment = true
       else if (c.take('IDENTITY')) {
         c.group()
         col.increment = true

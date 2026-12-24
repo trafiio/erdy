@@ -13,6 +13,7 @@
     "test:outputs": "vitest run -c vitest.outputs.config.ts"
   },
   "devDependencies": {
+    "@duckdb/node-api": "^2.0.1-r.2",
     "@electric-sql/pglite": "^0.4.3",
     "@prisma/prisma7": "^7.10.1",
     "@types/node": "^22.20.8",

@@ -1,6 +1,6 @@
 import { translate, type Locale } from '../i18n'
 import type { Schema } from '../schema/model'
-import type { ImportModel, ImportResult, SourceFormat } from './import/model'
+import type { ImportModel, ImportResult } from './import/model'
 import { writeYaml } from './import/write-yaml'
 
 export interface ExportResult {
@@ -19,7 +19,7 @@ export abstract class Exporter {
 
 /** One source and target format. Subclasses turn it from and into the shared models. */
 export abstract class Converter extends Exporter {
-  abstract readonly id: SourceFormat
+  abstract readonly id: string
 
   protected abstract read(source: string, locale: Locale): ImportModel | Promise<ImportModel>
 

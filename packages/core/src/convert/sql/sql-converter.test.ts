@@ -8,7 +8,8 @@ const sql = (yaml: string, dialect: Dialect) => toSql(parseSchema(yaml), dialect
 describe('toSql', () => {
   it.each(Object.keys(DIALECTS) as Dialect[])('exports the example to %s without warnings', (d) => {
     const out = toSql(parseSchema(sample('en')), d)
-    expect(out.warnings).toEqual([])
+    // DuckDB drops the two cascading deletes of the example
+    expect(out.warnings).toHaveLength(d === 'duckdb' ? 2 : 0)
     expect(out.sql.match(/CREATE TABLE/g)).toHaveLength(5)
     expect(out.sql.match(/FOREIGN KEY/g)).toHaveLength(4)
     // the index equal to the primary key is dropped; one-to-one adds UNIQUE
