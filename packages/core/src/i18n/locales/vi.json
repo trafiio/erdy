@@ -84,5 +84,6 @@
   "parse.includeCycle": "\"{path}\" tự include chính nó qua _include",
   "parse.duplicateTable": "Bảng \"{table}\" đã được khai báo ở {file}",
   "parse.duplicateKey": "\"{name}\" trong {section} đã được khai báo ở {file}",
-  "parse.sectionShape": "{section} phải là các mục dạng \"tên: giá trị\""
+  "parse.sectionShape": "{section} phải là các mục dạng \"tên: giá trị\"",
+  "export.mysqlCrossSchema": "{where}: từ schema khác MySQL không tìm thấy \"{target}\", nên tên schema được viết thành tiền tố"
 }

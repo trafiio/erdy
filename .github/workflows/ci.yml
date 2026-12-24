@@ -11,6 +11,15 @@ permissions:
 jobs:
   test:
     runs-on: ubuntu-latest
+    services:
+      mysql:
+        image: mysql:8.4
+        env:
+          MYSQL_ROOT_PASSWORD: erdy
+        ports: ['3306:3306']
+        options: >-
+          --health-cmd="mysqladmin ping -h 127.0.0.1 -perdy"
+          --health-interval=5s --health-retries=30
     steps:
       - uses: actions/checkout@v7
       - uses: actions/setup-node@v7
@@ -21,5 +30,7 @@ jobs:
       - run: npm test
       # Prisma, TypeScript and PostgreSQL on the generated files
       - run: npm run test:outputs
+        env:
+          MYSQL_URL: mariadb://root:erdy@127.0.0.1:3306
       - run: npm run build
       - run: ./scripts/check-packages.sh

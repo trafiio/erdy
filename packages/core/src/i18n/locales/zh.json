@@ -84,5 +84,6 @@
   "parse.includeCycle": "“{path}”通过 _include 引用了自身",
   "parse.duplicateTable": "表“{table}”已在 {file} 中定义",
   "parse.duplicateKey": "{section} 中的“{name}”已在 {file} 中定义",
-  "parse.sectionShape": "{section} 应为“名称: 值”列表"
+  "parse.sectionShape": "{section} 应为“名称: 值”列表",
+  "export.mysqlCrossSchema": "{where}：MySQL 无法从其他 schema 找到 \"{target}\"，因此 schema 名改写为表名前缀"
 }
