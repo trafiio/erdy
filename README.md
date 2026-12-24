@@ -27,12 +27,9 @@ repository.
 
 ## Command line
 
-The packages are not on npm yet, so build from source (Node 22):
-
 ```bash
-npm ci
-npm run build
-node packages/cli/dist/erdy.js export packages/cli/example/erdy.yml --format postgres
+npm install -g @erdy/cli
+erdy export erdy.yml --format postgres
 ```
 
 It writes PostgreSQL, MySQL, Oracle, SQL Server, DBML, Prisma and Drizzle. See

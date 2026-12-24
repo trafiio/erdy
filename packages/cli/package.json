@@ -1,6 +1,6 @@
 {
   "name": "@erdy/cli",
-  "version": "0.1.0",
+  "version": "0.1.1",
   "description": "Check Erdy schema files and export them to SQL, DBML, Prisma and Drizzle",
   "type": "module",
   "bin": {
