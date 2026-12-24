@@ -31,6 +31,7 @@
   <a href="#records">示例数据</a>
   <a href="#notes-project">便签和项目信息</a>
   <a href="#orm">Prisma 与 Drizzle</a>
+  <a href="#cli">命令行</a>
   <a href="#editor-schema">在编辑器中自动补全</a>
   <a href="#reading">查看大型图表</a>
   <a href="#export">SQL 导出</a>
@@ -252,6 +253,28 @@ users:
   <li>没有主键或非空唯一列的表会被 Prisma 忽略。</li>
 </ul>
 <p>无法保留的内容会列在文件开头，运行迁移前请先阅读。</p>
+
+<h2 id="cli">命令行</h2>
+<p><code>erdy</code> 命令用于检查结构文件并导出，例如在 CI 中使用。需要 Node 20 或更高版本。</p>
+<pre><code>npm install -g @erdy/cli
+erdy check erdy.yml
+erdy export erdy.yml --format postgres -o schema.sql
+</code></pre>
+<p>格式：<code>postgres</code>、<code>mysql</code>、<code>oracle</code>、<code>mssql</code>、<code>dbml</code>、<code>prisma-postgres</code>、<code>prisma-mysql</code>、<code>prisma-mssql</code>、<code>drizzle-postgres</code>、<code>drizzle-mysql</code>。退出码：0 表示正常，1 表示结构有错误（不写入任何内容），2 表示用法错误或文件无法读取。</p>
+
+<h3 id="include">多个文件</h3>
+<p>大型结构可以用 <code>_include</code> 拆分。只有命令行工具支持，网页编辑器不支持。</p>
+<pre><code>_project:
+  name: Blog
+_include:
+  - modules/auth.yml
+  - modules/blog.yml
+</code></pre>
+<ul>
+  <li>路径相对于声明它的文件。</li>
+  <li>所有文件中的表、类型、复用块、分组和便签会合并，因此文件之间可以互相引用。重复定义同一名称会报错。</li>
+  <li><code>_project</code> 只从第一个文件读取。请检查该文件，而不是单独检查某个模块。</li>
+</ul>
 
 <h2 id="editor-schema">在编辑器中自动补全</h2>
 <p>在 <code>.yml</code> 文件开头加上下面任一注释，输入时即可获得提示和结构检查。VS Code 需要安装 Red Hat 的 YAML 扩展。</p>

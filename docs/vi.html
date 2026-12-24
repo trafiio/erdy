@@ -31,6 +31,7 @@
   <a href="#records">Dữ liệu mẫu</a>
   <a href="#notes-project">Ghi chú dán và thông tin dự án</a>
   <a href="#orm">Prisma và Drizzle</a>
+  <a href="#cli">Dòng lệnh</a>
   <a href="#editor-schema">Gợi ý trong trình soạn của bạn</a>
   <a href="#reading">Đọc sơ đồ lớn</a>
   <a href="#export">Xuất SQL</a>
@@ -252,6 +253,28 @@ users:
   <li>Prisma bỏ qua bảng không có khóa chính hoặc cột unique bắt buộc.</li>
 </ul>
 <p>Những gì không chuyển được sẽ được liệt kê ở đầu file. Hãy đọc trước khi chạy migration.</p>
+
+<h2 id="cli">Dòng lệnh</h2>
+<p>Lệnh <code>erdy</code> kiểm tra file schema và xuất ra các định dạng, ví dụ dùng trong CI. Cần Node 20 trở lên.</p>
+<pre><code>npm install -g @erdy/cli
+erdy check erdy.yml
+erdy export erdy.yml --format postgres -o schema.sql
+</code></pre>
+<p>Định dạng: <code>postgres</code>, <code>mysql</code>, <code>oracle</code>, <code>mssql</code>, <code>dbml</code>, <code>prisma-postgres</code>, <code>prisma-mysql</code>, <code>prisma-mssql</code>, <code>drizzle-postgres</code>, <code>drizzle-mysql</code>. Mã thoát là 0 khi ổn, 1 khi schema có lỗi (không ghi gì) và 2 khi dùng sai hoặc không đọc được file.</p>
+
+<h3 id="include">Nhiều file</h3>
+<p>Schema lớn có thể tách ra bằng <code>_include</code>. Chỉ công cụ dòng lệnh đọc được; trình soạn trên web thì không.</p>
+<pre><code>_project:
+  name: Blog
+_include:
+  - modules/auth.yml
+  - modules/blog.yml
+</code></pre>
+<ul>
+  <li>Đường dẫn tính tương đối theo file đang khai báo.</li>
+  <li>Bảng, kiểu, khối dùng lại, nhóm và ghi chú của mọi file được gộp lại, nên file này tham chiếu được file kia. Khai báo trùng tên là lỗi.</li>
+  <li><code>_project</code> chỉ đọc từ file đầu tiên. Hãy kiểm tra file đó, đừng kiểm tra riêng một module.</li>
+</ul>
 
 <h2 id="editor-schema">Gợi ý trong trình soạn của bạn</h2>
 <p>Thêm một trong các comment sau ở đầu file <code>.yml</code> để được gợi ý và kiểm tra cấu trúc khi gõ. VS Code cần extension YAML của Red Hat.</p>

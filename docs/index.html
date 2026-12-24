@@ -31,6 +31,7 @@
   <a href="#records">Sample data</a>
   <a href="#notes-project">Sticky notes and project</a>
   <a href="#orm">Prisma and Drizzle</a>
+  <a href="#cli">Command line</a>
   <a href="#editor-schema">Autocomplete in your editor</a>
   <a href="#reading">Reading large diagrams</a>
   <a href="#export">SQL export</a>
@@ -252,6 +253,28 @@ users:
   <li>Prisma ignores a table without a primary key or a required unique column.</li>
 </ul>
 <p>Whatever could not be carried over is listed at the top of the file. Read those notes before running a migration.</p>
+
+<h2 id="cli">Command line</h2>
+<p>The <code>erdy</code> command checks schema files and exports them, for example in CI. It needs Node 20 or later.</p>
+<pre><code>npm install -g @erdy/cli
+erdy check erdy.yml
+erdy export erdy.yml --format postgres -o schema.sql
+</code></pre>
+<p>Formats: <code>postgres</code>, <code>mysql</code>, <code>oracle</code>, <code>mssql</code>, <code>dbml</code>, <code>prisma-postgres</code>, <code>prisma-mysql</code>, <code>prisma-mssql</code>, <code>drizzle-postgres</code>, <code>drizzle-mysql</code>. The exit code is 0 when all is well, 1 when the schema has errors (nothing is written) and 2 for wrong usage or an unreadable file.</p>
+
+<h3 id="include">Several files</h3>
+<p>A large schema can be split with <code>_include</code>. Only the command line reads it; the web editor does not.</p>
+<pre><code>_project:
+  name: Blog
+_include:
+  - modules/auth.yml
+  - modules/blog.yml
+</code></pre>
+<ul>
+  <li>Paths are relative to the file that names them.</li>
+  <li>Tables, types, partials, groups and notes of all files are merged, so one file may refer to another. A name defined twice is an error.</li>
+  <li><code>_project</code> is read from the first file only. Check that file, not a module on its own.</li>
+</ul>
 
 <h2 id="editor-schema">Autocomplete in your editor</h2>
 <p>Put one of these comments at the top of a <code>.yml</code> file to get suggestions and structure checks while typing. VS Code needs the YAML extension by Red Hat.</p>
