@@ -7,6 +7,7 @@ npm run test:outputs   # Prisma, TypeScript and PostgreSQL on the generated file
 npm run build
 ```
 
+- Branches and pull requests follow [gitflow.md](gitflow.md).
 - `packages/core` is pure: no DOM, no Node. `test/architecture.test.ts`
   enforces it.
 - What differs between databases goes in that database's converter or
