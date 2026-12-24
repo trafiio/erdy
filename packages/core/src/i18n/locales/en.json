@@ -84,5 +84,7 @@
   "parse.includeCycle": "\"{path}\" includes itself through _include",
   "parse.duplicateTable": "Table \"{table}\" is already defined in {file}",
   "parse.duplicateKey": "\"{name}\" in {section} is already defined in {file}",
-  "parse.sectionShape": "{section} must be a list of \"name: value\" entries"
+  "parse.sectionShape": "{section} must be a list of \"name: value\" entries",
+  "export.mysqlCrossSchema": "{where}: MySQL would not find \"{target}\" from another schema, so schema names are written as prefixes",
+  "export.noIndex": "{where}: {database} cannot index a {type} column; the index or unique constraint was left out"
 }

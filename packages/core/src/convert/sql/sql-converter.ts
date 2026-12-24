@@ -76,6 +76,15 @@ export abstract class SqlConverter extends Converter implements SqlSyntax {
     return values.length ? `ARRAY[${values.join(', ')}]` : null
   }
 
+  protected canIndex(_type: string): boolean {
+    return true
+  }
+
+  /** Whether schema.table has to be written as schema_table. */
+  protected prefixesSchemas(_fks: ForeignKey[], _warn: Warn): boolean {
+    return false
+  }
+
   /** Lets sample rows set auto-increment columns. */
   protected aroundInserts(inserts: string[], _table: string, _identity: string[]): string[] {
     return inserts
@@ -198,6 +207,25 @@ export abstract class SqlConverter extends Converter implements SqlSyntax {
     return out
   }
 
+  private flatten({ tables, fks }: ReturnType<typeof lower>, warn: Warn): ReturnType<typeof lower> {
+    const names = new Map<string, string>()
+    const used = new Set([...tables.keys()].filter((n) => !splitName(n)[0]).map((n) => n.toLowerCase()))
+    for (const full of tables.keys()) {
+      const [space, short] = splitName(full)
+      if (!space) continue
+      let flat = `${space}_${short}`
+      while (used.has(flat.toLowerCase())) flat += '_2'
+      used.add(flat.toLowerCase())
+      names.set(full, flat)
+      warn('export.ormSchema', { table: full, database: this.label })
+    }
+    const flat = (name: string) => names.get(name) ?? name
+    return {
+      tables: new Map([...tables.values()].map((t) => [flat(t.name), { ...t, name: flat(t.name) }])),
+      fks: fks.map(({ child, parent, ref }) => ({ child: { ...child, table: flat(child.table) }, parent: { ...parent, table: flat(parent.table) }, ref })),
+    }
+  }
+
   toSql(schema: Schema, locale: Locale = DEFAULT_LOCALE): { sql: string; warnings: string[] } {
     const warnings = createWarnings(locale)
     const { warn } = warnings
@@ -205,7 +233,8 @@ export abstract class SqlConverter extends Converter implements SqlSyntax {
     const qt = (table: string) => splitName(table).filter(Boolean).map((part) => q(part!)).join('.')
     const list = (cols: string[]) => cols.map(q).join(', ')
     const name = namer(this.nameLimit, (n) => this.plainName(n))
-    const { tables, fks } = lower(schema, warn)
+    const lowered = lower(schema, warn)
+    const { tables, fks } = this.prefixesSchemas(lowered.fks, warn) ? this.flatten(lowered, warn) : lowered
 
     const enums = new Map<string, string[]>()
     const spaces = new Set<string>()
@@ -255,6 +284,11 @@ export abstract class SqlConverter extends Converter implements SqlSyntax {
         }
         return line
       })
+      const leftOut = (cols: string[]) => {
+        const column = cols.find((c) => !isExpression(c) && !this.canIndex(types[c]))
+        if (column) warn('export.noIndex', { where: `${t.name}.${column}`, type: types[column], database: this.label })
+        return !!column
+      }
       const checkKey = (cols: string[]) => {
         if (!this.allowsLobKeys)
           for (const c of cols)
@@ -269,6 +303,7 @@ export abstract class SqlConverter extends Converter implements SqlSyntax {
         // one constraint per column set
         if (done.some((d) => sameList(d, cols))) continue
         done.push(cols)
+        if (leftOut(cols)) continue
         checkKey(cols)
         const uq = q(name(...(given ? [given] : ['uq', id, ...cols])))
         const nullable = cols.some((c) => t.columns.find((x) => x.name === c)?.nullable)
@@ -291,6 +326,7 @@ export abstract class SqlConverter extends Converter implements SqlSyntax {
           warn('export.indexType', { table: t.name, type, database: this.label })
           type = undefined
         }
+        if (leftOut(cols)) continue
         const parts = cols.map((c) => (isExpression(c) ? this.keyExpression(c) : q(c)))
         if (parts.includes(null)) {
           warn('export.indexExpression', { table: t.name, database: this.label })
