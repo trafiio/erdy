@@ -3,10 +3,11 @@
 ```bash
 npm ci
 npm test
-npm run test:outputs   # Prisma, TypeScript and PostgreSQL on the generated files
+npm run test:outputs   # Prisma, TypeScript and databases; MariaDB needs MARIADB_URL
 npm run build
 ```
 
+- Branches and pull requests follow [gitflow.md](gitflow.md).
 - `packages/core` is pure: no DOM, no Node. `test/architecture.test.ts`
   enforces it.
 - What differs between databases goes in that database's converter or

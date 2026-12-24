@@ -260,7 +260,7 @@ users:
 erdy check erdy.yml
 erdy export erdy.yml --format postgres -o schema.sql
 </code></pre>
-<p>Formats: <code>postgres</code>, <code>mysql</code>, <code>oracle</code>, <code>mssql</code>, <code>dbml</code>, <code>prisma-postgres</code>, <code>prisma-mysql</code>, <code>prisma-mssql</code>, <code>drizzle-postgres</code>, <code>drizzle-mysql</code>. The exit code is 0 when all is well, 1 when the schema has errors (nothing is written) and 2 for wrong usage or an unreadable file.</p>
+<p>Formats: <code>postgres</code>, <code>mysql</code>, <code>mariadb</code>, <code>sqlite</code> (also Turso and Cloudflare D1), <code>duckdb</code>, <code>oracle</code>, <code>mssql</code>, <code>dbml</code>, <code>prisma-postgres</code>, <code>prisma-mysql</code>, <code>prisma-mssql</code>, <code>drizzle-postgres</code>, <code>drizzle-mysql</code>. The exit code is 0 when all is well, 1 when the schema has errors (nothing is written) and 2 for wrong usage or an unreadable file.</p>
 
 <h3 id="include">Several files</h3>
 <p>A large schema can be split with <code>_include</code>. Only the command line reads it; the web editor does not.</p>
@@ -290,7 +290,7 @@ _include:
 <p><strong>Groups</strong> appears when the file has <code>_groups</code> and shows or hides each group. Image downloads contain what is visible; SQL and DBML always contain everything.</p>
 
 <h2 id="export">SQL export</h2>
-<p><strong>Export → SQL / DBML</strong> generates scripts that create a new database for PostgreSQL, MySQL 8.0.16 or later, Oracle 12c or later, and SQL Server. Warnings appear as comments at the top of the script.</p>
+<p><strong>Export → SQL / DBML</strong> generates scripts that create a new database for PostgreSQL, MySQL 8.0.16 or later, MariaDB, SQLite, DuckDB, Oracle 12c or later, and SQL Server. Warnings appear as comments at the top of the script.</p>
 <div class="scroll"><table>
 <tr><th></th><th>Limits</th></tr>
 <tr><td>Oracle</td><td>No <code>ON UPDATE</code> and no <code>set-default</code>. A schema is a user, so create it first.</td></tr>
@@ -299,7 +299,7 @@ _include:
 </table></div>
 
 <h2 id="dbml">Import and DBML</h2>
-<p><strong>Import</strong> converts DBML or <code>CREATE TABLE</code> scripts from PostgreSQL, MySQL, SQL Server or Oracle. It replaces the editor content; press Ctrl+Z to get it back. Review the result, especially types and defaults. Choose DBML in the export dialog to go the other way.</p>
+<p><strong>Import</strong> converts DBML or <code>CREATE TABLE</code> scripts from PostgreSQL, MySQL, MariaDB, SQLite, DuckDB, SQL Server or Oracle. It replaces the editor content; press Ctrl+Z to get it back. Review the result, especially types and defaults. Choose DBML in the export dialog to go the other way.</p>
 <p>Not carried over: multi-file imports. SQL import also skips sample rows and expression indexes. Partials and type aliases are expanded. DBML columns are nullable unless marked, so imported columns get a <code>?</code> where needed.</p>
 
 <h2 id="yaml">YAML pitfalls</h2>

@@ -260,7 +260,7 @@ users:
 erdy check erdy.yml
 erdy export erdy.yml --format postgres -o schema.sql
 </code></pre>
-<p>Định dạng: <code>postgres</code>, <code>mysql</code>, <code>oracle</code>, <code>mssql</code>, <code>dbml</code>, <code>prisma-postgres</code>, <code>prisma-mysql</code>, <code>prisma-mssql</code>, <code>drizzle-postgres</code>, <code>drizzle-mysql</code>. Mã thoát là 0 khi ổn, 1 khi schema có lỗi (không ghi gì) và 2 khi dùng sai hoặc không đọc được file.</p>
+<p>Định dạng: <code>postgres</code>, <code>mysql</code>, <code>mariadb</code>, <code>sqlite</code> (dùng cho cả Turso và Cloudflare D1), <code>duckdb</code>, <code>oracle</code>, <code>mssql</code>, <code>dbml</code>, <code>prisma-postgres</code>, <code>prisma-mysql</code>, <code>prisma-mssql</code>, <code>drizzle-postgres</code>, <code>drizzle-mysql</code>. Mã thoát là 0 khi ổn, 1 khi schema có lỗi (không ghi gì) và 2 khi dùng sai hoặc không đọc được file.</p>
 
 <h3 id="include">Nhiều file</h3>
 <p>Schema lớn có thể tách ra bằng <code>_include</code>. Chỉ công cụ dòng lệnh đọc được; trình soạn trên web thì không.</p>
@@ -290,7 +290,7 @@ _include:
 <p><strong>Nhóm</strong> xuất hiện khi file có <code>_groups</code>, dùng để ẩn hiện từng nhóm. Ảnh tải về chỉ gồm phần đang hiện; SQL và DBML luôn đầy đủ.</p>
 
 <h2 id="export">Xuất SQL</h2>
-<p><strong>Xuất → SQL / DBML</strong> sinh script tạo mới cơ sở dữ liệu cho PostgreSQL, MySQL 8.0.16 trở lên, Oracle 12c trở lên và SQL Server. Các lưu ý nằm dưới dạng comment ở đầu script.</p>
+<p><strong>Xuất → SQL / DBML</strong> sinh script tạo mới cơ sở dữ liệu cho PostgreSQL, MySQL 8.0.16 trở lên, MariaDB, SQLite, DuckDB, Oracle 12c trở lên và SQL Server. Các lưu ý nằm dưới dạng comment ở đầu script.</p>
 <div class="scroll"><table>
 <tr><th></th><th>Giới hạn</th></tr>
 <tr><td>Oracle</td><td>Không có <code>ON UPDATE</code> và <code>set-default</code>. Schema là một user, hãy tạo trước.</td></tr>
@@ -299,7 +299,7 @@ _include:
 </table></div>
 
 <h2 id="dbml">Nhập và DBML</h2>
-<p><strong>Nhập</strong> chuyển DBML hoặc script <code>CREATE TABLE</code> của PostgreSQL, MySQL, SQL Server, Oracle sang YAML. Nội dung trong khung soạn bị thay thế; nhấn Ctrl+Z để lấy lại. Hãy xem lại kết quả, nhất là kiểu và giá trị mặc định. Chọn DBML trong hộp thoại xuất để chuyển chiều ngược lại.</p>
+<p><strong>Nhập</strong> chuyển DBML hoặc script <code>CREATE TABLE</code> của PostgreSQL, MySQL, MariaDB, SQLite, DuckDB, SQL Server, Oracle sang YAML. Nội dung trong khung soạn bị thay thế; nhấn Ctrl+Z để lấy lại. Hãy xem lại kết quả, nhất là kiểu và giá trị mặc định. Chọn DBML trong hộp thoại xuất để chuyển chiều ngược lại.</p>
 <p>Không được giữ lại: import nhiều file. Nhập từ SQL còn bỏ qua dữ liệu mẫu và index biểu thức. Khối dùng lại và tên tắt được khai triển. Cột DBML mặc định cho phép null, nên cột nhập vào có <code>?</code> khi cần.</p>
 
 <h2 id="yaml">Lỗi YAML hay gặp</h2>

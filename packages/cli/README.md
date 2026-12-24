@@ -13,7 +13,8 @@ erdy export erdy.yml --format postgres -o schema.sql
 erdy export erdy.yml -f prisma-postgres -o prisma/schema.prisma
 ```
 
-Formats: `postgres`, `mysql`, `oracle`, `mssql`, `dbml`, `prisma-postgres`,
+Formats: `postgres`, `mysql`, `mariadb`, `sqlite` (also Turso and
+Cloudflare D1), `duckdb`, `oracle`, `mssql`, `dbml`, `prisma-postgres`,
 `prisma-mysql`, `prisma-mssql`, `drizzle-postgres`, `drizzle-mysql`.
 
 Exit code: `0` fine, `1` the schema has errors (nothing is written), `2`

@@ -83,7 +83,7 @@ it('runs on the example project', () => {
 })
 
 describe('erdy export to every format', () => {
-  it.each(['postgres', 'mysql', 'oracle', 'mssql', 'dbml', 'prisma-postgres', 'prisma-mysql', 'prisma-mssql', 'drizzle-postgres', 'drizzle-mysql'])('%s', (format) => {
+  it.each(['postgres', 'mysql', 'mariadb', 'sqlite', 'duckdb', 'oracle', 'mssql', 'dbml', 'prisma-postgres', 'prisma-mysql', 'prisma-mssql', 'drizzle-postgres', 'drizzle-mysql'])('%s', (format) => {
     const { code, out, err } = cli(['export', 'db/erdy.yml', '--format', format], project)
     expect(code).toBe(0)
     expect(err.split('\n').filter((l) => l && !l.startsWith('warning:'))).toEqual([])

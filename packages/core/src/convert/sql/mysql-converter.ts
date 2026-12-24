@@ -1,11 +1,12 @@
 import type { Warn } from '../../i18n'
+import { splitName } from '../../schema/names'
 import type { ImportIndex } from '../import/model'
-import { isLob, type BaseType } from './sql-types'
+import { isLob, type BaseType, type ForeignKey } from './sql-types'
 import { SqlConverter, type IndexSpec } from './sql-converter'
 
 export class MysqlConverter extends SqlConverter {
-  readonly id = 'mysql'
-  readonly label = 'MySQL'
+  readonly id: string = 'mysql'
+  readonly label: string = 'MySQL'
 
   protected readonly types: Record<BaseType, string> = {
     int: 'INT',
@@ -36,8 +37,19 @@ export class MysqlConverter extends SqlConverter {
   protected readonly uuidExpression = '(UUID())'
   protected readonly indexTypes = ['hash', 'fulltext', 'spatial']
 
+  // MySQL looks for an unqualified table in the database of the table that refers to it
+  protected prefixesSchemas(fks: ForeignKey[], warn: Warn) {
+    const lost = fks.find(({ child, parent }) => splitName(child.table)[0] && !splitName(parent.table)[0])
+    if (lost) warn('export.mysqlCrossSchema', { where: `${lost.child.table}(${lost.child.columns.join(', ')})`, target: lost.parent.table })
+    return !!lost
+  }
+
+  protected canIndex(type: string) {
+    return type !== 'JSON'
+  }
+
   // a functional key part needs its own parentheses
-  protected keyExpression(expression: string) {
+  protected keyExpression(expression: string): string | null {
     return `(${expression})`
   }
 
@@ -77,7 +89,7 @@ export class MysqlConverter extends SqlConverter {
 
   protected referentialAction(_event: 'DELETE' | 'UPDATE', action: string, warn: Warn, where: string) {
     if (action !== 'SET DEFAULT') return action
-    warn('export.mysqlSetDefault', { where })
+    warn('export.mysqlSetDefault', { where, database: this.label })
     return null
   }
 

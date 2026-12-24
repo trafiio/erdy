@@ -112,3 +112,23 @@ export function reachedTwice(fks: ForeignKey[]) {
   }
   return null
 }
+
+/** Referenced tables before the ones pointing at them; cyclic holds the keys that close a circle. */
+export function parentsFirst(tables: Map<string, LoweredTable>, fks: ForeignKey[]) {
+  const order: LoweredTable[] = []
+  const cyclic = new Set<ForeignKey>()
+  const state = new Map<string, 'open' | 'done'>()
+  const visit = (name: string) => {
+    state.set(name, 'open')
+    for (const fk of fks) {
+      const parent = fk.parent.table
+      if (fk.child.table !== name || parent === name) continue
+      if (state.get(parent) === 'open') cyclic.add(fk)
+      else if (!state.has(parent)) visit(parent)
+    }
+    state.set(name, 'done')
+    order.push(tables.get(name)!)
+  }
+  for (const name of tables.keys()) if (!state.has(name)) visit(name)
+  return { order, cyclic }
+}
