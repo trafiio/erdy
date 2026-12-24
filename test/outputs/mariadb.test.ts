@@ -4,6 +4,7 @@ import { createConnection } from 'mariadb'
 import { describe, expect, it } from 'vitest'
 import { exportSchema } from '../../packages/core/src/convert'
 import { schemaOf, valid } from './fixtures'
+import { expectSameStructure } from './read-back'
 
 const url = process.env.MARIADB_URL
 
@@ -12,13 +13,20 @@ it('has a server in CI', () => {
 })
 
 describe.skipIf(!url)('mariadb', () => {
-  it.each(valid.map((fixture, i) => ({ ...fixture, database: `erdy_${i}` })))('$name runs', async ({ database, ...fixture }) => {
+  it.each(valid.map((fixture, i) => ({ ...fixture, database: `erdy_${i}` })))('$name runs and imports from SHOW CREATE TABLE', async ({ database, ...fixture }) => {
     const db = await createConnection({ ...connection(url!), multipleStatements: true })
     try {
       await db.query(`DROP DATABASE IF EXISTS ${database}`)
       await db.query(`CREATE DATABASE ${database}`)
       await db.query(`USE ${database}`)
-      await db.query(exportSchema(schemaOf(fixture), 'mariadb', 'en').text)
+      const script = exportSchema(schemaOf(fixture), 'mariadb', 'en').text
+      await db.query(script)
+      const tables: string[] = []
+      for (const row of await db.query("SHOW FULL TABLES WHERE Table_type = 'BASE TABLE'")) {
+        const [shown] = await db.query(`SHOW CREATE TABLE \`${Object.values(row)[0]}\``)
+        tables.push(`${shown['Create Table']};`)
+      }
+      await expectSameStructure(tables.join('\n'), script, 'mariadb')
     } finally {
       await db.end()
     }

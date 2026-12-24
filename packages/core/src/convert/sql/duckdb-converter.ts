@@ -1,10 +1,10 @@
 import type { MessageKey, Warn } from '../../i18n'
 import type { EnumInfo } from '../../schema/model'
 import { isKey, type LoweredTable } from '../relational'
+import type { ImportModel } from '../import/model'
 import { splitType, type BaseType, type ForeignKey, type SqlColumn } from './sql-types'
 import { SqlConverter, type IdentityColumn } from './sql-converter'
 
-/** Export only. */
 export class DuckdbConverter extends SqlConverter {
   readonly id = 'duckdb'
   readonly label = 'DuckDB'
@@ -40,6 +40,28 @@ export class DuckdbConverter extends SqlConverter {
   // a foreign key cannot reach into another schema
   protected prefixesSchemas() {
     return true
+  }
+
+  protected finishImport(model: ImportModel) {
+    const declared = [...model.enums]
+    const copies = new Set<string>()
+    for (const table of model.tables)
+      for (const column of table.columns.values()) {
+        const nested = /^(struct|map|union)\b/i.exec(column.type)?.[0]
+        if (nested) {
+          model.warnings.warn('import.typeRewritten', { from: nested, to: 'json' })
+          column.type = 'json'
+        }
+        // EXPORT DATABASE repeats the values of a named enum in every column
+        if (!column.enumType) continue
+        const values = model.enums.get(column.enumType)!.join('\0')
+        const [name] = declared.find(([id, list]) => id !== column.enumType && list.join('\0') === values) ?? []
+        if (name && column.enumType === `${table.short}_${column.name}`) {
+          copies.add(column.enumType)
+          column.enumType = name
+        }
+      }
+    for (const copy of copies) model.enums.delete(copy)
   }
 
   protected quote(name: string) {

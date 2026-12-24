@@ -33,7 +33,8 @@ erdy export erdy.yml --format postgres
 ```
 
 It writes PostgreSQL, MySQL, MariaDB, SQLite, DuckDB, Oracle, SQL Server,
-DBML, Prisma and Drizzle. See
+DBML, Prisma and Drizzle. The library also reads DBML and the SQL of those
+databases back into YAML. See
 [the CLI README](packages/cli/README.md).
 
 ## Licence

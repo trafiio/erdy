@@ -53,8 +53,13 @@ export abstract class SqlConverter extends Converter implements SqlSyntax {
   }
 
   protected read(source: string, locale: Locale): ImportModel {
-    return readSql(source, this, locale)
+    const model = readSql(source, this, locale)
+    this.finishImport(model, source)
+    return model
   }
+
+  /** What only this database writes in a script, applied to what was read. */
+  protected finishImport(_model: ImportModel, _source: string): void {}
 
   unescapeString(value: string): string {
     return value

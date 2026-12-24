@@ -19,24 +19,24 @@ import { PostgresConverter } from './sql/postgres-converter'
 export { normalizeType } from './import/normalize-type'
 export type { Dialect, ImportResult, SourceFormat }
 export type OrmFormat = keyof typeof orms
-/** SQL that can be written; only a Dialect can also be imported. */
-export type SqlFormat = keyof typeof sql
-export type ExportFormat = SqlFormat | 'dbml' | OrmFormat
+export type ExportFormat = SourceFormat | OrmFormat
 
-const dialects = { postgres: new PostgresConverter(), mysql: new MysqlConverter(), oracle: new OracleConverter(), mssql: new MssqlConverter() }
-const sql = { ...dialects, mariadb: new MariadbConverter(), sqlite: new SqliteConverter(), duckdb: new DuckdbConverter() }
-const converters: Record<SourceFormat, Converter> = { ...dialects, dbml: new DbmlConverter() }
+const sql = {
+  postgres: new PostgresConverter(), mysql: new MysqlConverter(), mariadb: new MariadbConverter(), sqlite: new SqliteConverter(),
+  duckdb: new DuckdbConverter(), oracle: new OracleConverter(), mssql: new MssqlConverter(),
+}
+const converters: Record<SourceFormat, Converter> = { ...sql, dbml: new DbmlConverter() }
 const orms = {
   'prisma-postgres': new PrismaPostgresExporter(), 'prisma-mysql': new PrismaMysqlExporter(), 'prisma-mssql': new PrismaMssqlExporter(),
   'drizzle-postgres': new DrizzlePostgresExporter(), 'drizzle-mysql': new DrizzleMysqlExporter(),
 }
-const exporters: Record<ExportFormat, Exporter> = { ...sql, dbml: converters.dbml, ...orms }
+const exporters: Record<ExportFormat, Exporter> = { ...converters, ...orms }
 
 const labels = <K extends ExportFormat>(ids: K[]) => Object.fromEntries(ids.map((id) => [id, exporters[id].label])) as Record<K, string>
 
-export const DIALECTS = labels<Dialect>(['postgres', 'mysql', 'oracle', 'mssql'])
+export const DIALECTS = labels<Dialect>(['postgres', 'mysql', 'mariadb', 'sqlite', 'duckdb', 'oracle', 'mssql'])
 /** In the order the import and export dialogs list them. */
-export const FORMATS = labels<SourceFormat>(['dbml', 'postgres', 'mysql', 'mssql', 'oracle'])
+export const FORMATS = labels<SourceFormat>(['dbml', 'postgres', 'mysql', 'mariadb', 'sqlite', 'duckdb', 'mssql', 'oracle'])
 /** The export formats by kind, in the order to list them. */
 export const FORMAT_GROUPS: Record<'sql' | 'orm' | 'other', ExportFormat[]> = {
   sql: ['postgres', 'mysql', 'mariadb', 'sqlite', 'duckdb', 'oracle', 'mssql'],
@@ -51,4 +51,4 @@ export const exportSchema = (schema: Schema, format: ExportFormat, locale: Local
 export const importSchema = (source: string, format: SourceFormat, locale: Locale = DEFAULT_LOCALE): Promise<ImportResult> =>
   converters[format].import(source, locale)
 
-export const toSql = (schema: Schema, dialect: SqlFormat, locale: Locale = DEFAULT_LOCALE) => sql[dialect].toSql(schema, locale)
+export const toSql = (schema: Schema, dialect: Dialect, locale: Locale = DEFAULT_LOCALE) => sql[dialect].toSql(schema, locale)

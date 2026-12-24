@@ -1,10 +1,10 @@
 // What SQLite, MariaDB and DuckDB do differently.
 import { describe, expect, it } from 'vitest'
-import { EXPORT_FORMATS, exportSchema, FORMAT_GROUPS, type SqlFormat } from '..'
+import { EXPORT_FORMATS, exportSchema, FORMAT_GROUPS, type Dialect, importSchema } from '..'
 import { parseSchema } from '../../schema/parse'
 
-const out = (yaml: string, format: SqlFormat) => exportSchema(parseSchema(yaml), format, 'en')
-const sql = (yaml: string, format: SqlFormat) => out(yaml, format).text
+const out = (yaml: string, format: Dialect) => exportSchema(parseSchema(yaml), format, 'en')
+const sql = (yaml: string, format: Dialect) => out(yaml, format).text
 
 const linked = 'c:\n  id: serial pk\n  p_id: int > p.id delete:cascade\np:\n  id: int pk\n'
 
@@ -92,5 +92,37 @@ describe('MariaDB', () => {
     expect(result.text).not.toContain('CREATE INDEX')
     expect(result.warnings.join()).toContain('expression')
     expect(sql('t:\n  id: uuid pk\n', 'mysql')).toContain('CHAR(36)')
+  })
+})
+
+describe('import of scripts written by hand or dumped', () => {
+  const read = async (script: string, dialect: Dialect) => (await importSchema(script, dialect, 'en')).yaml
+
+  it('reads what SQLite stores', async () => {
+    const yaml = await read(`CREATE TABLE users (id INTEGER PRIMARY KEY AUTOINCREMENT, [full name] TEXT,
+      made DATETIME DEFAULT (datetime('now')), token TEXT DEFAULT (lower(hex(randomblob(16)))));
+      CREATE TABLE sqlite_sequence(name,seq);
+      CREATE INDEX by_name ON users ("full name" COLLATE NOCASE DESC);`, 'sqlite')
+    expect(yaml).toContain('id: serial pk')
+    expect(yaml).toContain('full name: text?')
+    expect(yaml).toContain('made: datetime? = now()')
+    expect(yaml).toContain('token: uuid? = uuid()')
+    expect(yaml).toContain('name: by_name')
+    expect(yaml).not.toContain('sqlite_sequence')
+  })
+
+  it('reads a MariaDB JSON column from its dump', async () => {
+    const yaml = await read('CREATE TABLE `t` (`m` longtext CHARACTER SET utf8mb4 COLLATE utf8mb4_bin DEFAULT NULL CHECK (json_valid(`m`)));', 'mariadb')
+    expect(yaml).toContain('m: json?')
+    expect(yaml).not.toContain('json_valid')
+  })
+
+  it('reads what DuckDB exports', async () => {
+    const yaml = await read(`CREATE TYPE mood AS ENUM ( 'ok', 'sad' );
+      CREATE TABLE users(m ENUM('ok', 'sad'), s STRUCT(a INTEGER, b VARCHAR), tags VARCHAR[]);`, 'duckdb')
+    expect(yaml).toContain('mood: [ok, sad]')
+    expect(yaml).not.toContain('users_m')
+    expect(yaml).toContain('s: json?')
+    expect(yaml).toContain('tags: varchar[]?')
   })
 })

@@ -1,8 +1,11 @@
 import { translate, type Locale, type Warn } from '../../i18n'
+import type { ImportModel } from '../import/model'
 import type { BaseType } from './sql-types'
 import { SqlConverter, type IdentityColumn } from './sql-converter'
 
-/** Export only; also for Turso and Cloudflare D1. */
+const RANDOM_ID = /^lower\(hex\(randomblob\(16\)\)\)$/i
+
+/** Also for Turso and Cloudflare D1. */
 export class SqliteConverter extends SqlConverter {
   readonly id = 'sqlite'
   readonly label = 'SQLite'
@@ -40,6 +43,20 @@ export class SqliteConverter extends SqlConverter {
   }
   protected readonly uuidExpression = '(lower(hex(randomblob(16))))'
 
+  readonly identPatterns = [/"(?:""|[^"])*"|`(?:``|[^`])*`|\[[^\]]*\]/y]
+
+  protected finishImport(model: ImportModel, source: string) {
+    // sqlite_sequence and friends belong to the database
+    model.tables = model.tables.filter((t) => !t.short!.startsWith('sqlite_'))
+    for (const table of model.tables)
+      for (const column of table.columns.values()) {
+        if (column.def && /^datetime\('now'\)$/i.test(column.def)) column.def = 'now()'
+        // a UUID is stored as text; its default still tells
+        if (column.def && RANDOM_ID.test(column.def)) Object.assign(column, { type: 'uuid', def: 'uuid()' })
+      }
+    if (source.startsWith(`-- ${this.label}`)) readNotes(model, source)
+  }
+
   protected quote(name: string) {
     return `"${name.replaceAll('"', '""')}"`
   }
@@ -65,10 +82,25 @@ export class SqliteConverter extends SqlConverter {
   }
 
   protected commentStatement(table: string, column: string | null, text: string) {
-    return `${table}${column ? `.${column}` : ''}: ${text}`.split('\n').map((line) => `-- ${line}`).join('\n')
+    const target = `${table}${column ? `.${column}` : ''}`
+    return text.split('\n').map((line) => `-- ${target}: ${line}`).join('\n')
   }
 
   protected headerNotes(locale: Locale, foreignKeys: number) {
     return foreignKeys ? [translate(locale, 'export.sqliteForeignKeys')] : []
+  }
+}
+
+/** Takes back the notes the export writes as "-- table.column: text" comments. */
+function readNotes(model: ImportModel, source: string) {
+  const targets = new Map<string, { note: string }>()
+  for (const table of model.tables) {
+    targets.set(table.name, table)
+    for (const column of table.columns.values()) targets.set(`${table.name}.${column.name}`, column)
+  }
+  for (const line of source.split('\n')) {
+    const [, name, text] = /^-- (.+?): (.*)$/.exec(line) ?? []
+    const target = targets.get(name)
+    if (target) target.note = target.note ? `${target.note}\n${text}` : text
   }
 }
