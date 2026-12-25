@@ -1,6 +1,6 @@
 import type { Warn } from '../../i18n'
 import { splitName } from '../../schema/names'
-import type { ImportIndex } from '../import/model'
+import type { ImportIndex, ImportModel } from '../import/model'
 import { isLob, type BaseType, type ForeignKey } from './sql-types'
 import { SqlConverter, type IndexSpec } from './sql-converter'
 
@@ -30,6 +30,14 @@ export class MysqlConverter extends SqlConverter {
     json: 'JSON',
     jsonb: 'JSON',
     blob: 'LONGBLOB',
+    tinyint: 'TINYINT',
+    tinyint_unsigned: 'TINYINT UNSIGNED',
+    smallint_unsigned: 'SMALLINT UNSIGNED',
+    int_unsigned: 'INT UNSIGNED',
+    bigint_unsigned: 'BIGINT UNSIGNED',
+    serial_unsigned: 'INT UNSIGNED AUTO_INCREMENT',
+    bigserial_unsigned: 'BIGINT UNSIGNED AUTO_INCREMENT',
+    varbinary: 'VARBINARY',
   }
 
   readonly lineComment = /(--|#)[^\n]*/y
@@ -48,6 +56,21 @@ export class MysqlConverter extends SqlConverter {
     return type !== 'JSON'
   }
 
+  protected sizedKeyType(type: string) {
+    return /BLOB/.test(type) ? 'VARBINARY(255)' : 'VARCHAR(255)'
+  }
+
+  // a prefix index
+  protected longIndexPart(quoted: string, _type: string): string | null {
+    return `${quoted}(255)`
+  }
+
+  // integers have to be the same, also in sign; strings only of one family
+  protected keyTypesMatch(child: string, parent: string) {
+    const kind = (type: string) => super.keyTypesMatch(type, type) && type.replace(/ AUTO_INCREMENT$/, '').replace(/^(VARCHAR|CHAR)\(.*\)$/, 'string').replace(/^(DATETIME|TIMESTAMP|TIME|VARBINARY)\(.*\)$/, '$1')
+    return kind(child) === kind(parent)
+  }
+
   // a functional key part needs its own parentheses
   protected keyExpression(expression: string): string | null {
     return `(${expression})`
@@ -58,6 +81,14 @@ export class MysqlConverter extends SqlConverter {
     if (type === 'fulltext' || type === 'spatial') return `CREATE ${type.toUpperCase()} INDEX ${name} ON ${table} (${columns});`
     const plain = super.indexStatement(index, warn)
     return type ? plain.replace(/;$/, ` USING ${type.toUpperCase()};`) : plain
+  }
+
+  // mysqldump writes triggers, views and routines inside /*!50003 ... */
+  protected finishImport(model: ImportModel, source: string) {
+    for (const [, body] of source.matchAll(/\/\*!\d+((?:(?!\*\/)[\s\S])*)\*\//g)) {
+      const kind = /\b(TRIGGER|VIEW|PROCEDURE|FUNCTION)\b/i.exec(body)?.[1]
+      if (kind) model.warnings.warn('import.skippedObject', { kind: kind.toUpperCase() })
+    }
   }
 
   unescapeString(value: string) {
@@ -84,7 +115,10 @@ export class MysqlConverter extends SqlConverter {
   protected adjustDefault(value: string, type: string) {
     // LOB defaults must be expressions
     const out = isLob(type) && value !== 'NULL' && !value.startsWith('(') ? `(${value})` : value
-    return out === 'CURRENT_TIMESTAMP' && type === 'DATE' ? '(CURRENT_DATE)' : out
+    if (out !== 'CURRENT_TIMESTAMP') return out
+    // the default has to have the fraction of the column
+    const digits = /^(DATETIME|TIMESTAMP)(\(\d\))$/.exec(type)?.[2]
+    return type === 'DATE' ? '(CURRENT_DATE)' : `${out}${digits ?? ''}`
   }
 
   protected referentialAction(_event: 'DELETE' | 'UPDATE', action: string, warn: Warn, where: string) {

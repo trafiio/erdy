@@ -51,8 +51,8 @@
   "export.junction": "Many-to-many {from} <> {to}: added table \"{table}\"",
   "export.emptyTable": "Table \"{table}\" has no columns and was skipped",
   "export.enumName": "Enum \"{name}\" has the same name as a table, which PostgreSQL does not allow",
-  "export.lobKey": "{where}: type {type} cannot be used as a key or index in {database}",
-  "export.fkNotKey": "Foreign key {where} points to {target}, which must be a primary key or unique",
+  "export.lobKey": "{where}: {database} cannot use {type} in a key, so the column is {sized}",
+  "export.fkNotKey": "{where}: {target} is not a primary key or unique; the foreign key was left out",
   "export.mssqlCascade": "{where}: SQL Server forbids multiple cascade paths, ON DELETE/UPDATE dropped (use a trigger)",
   "export.oracleGrant": "Oracle: before the foreign keys, run: GRANT REFERENCES ON {table} TO <script user>",
   "export.oracleSchema": "Oracle: a schema is a user; create user \"{name}\" and grant privileges before running",
@@ -69,6 +69,9 @@
   "export.prismaNoKey": "Table \"{table}\" has no primary key or required unique column, so Prisma ignores it (@@ignore)",
   "export.prismaEnum": "{where}: Prisma has no enums on {database}; a plain type is used",
   "export.prismaRelation": "{where}: relation left out; Prisma needs the same type on both sides",
+  "rename.noTable": "There is no table \"{table}\"",
+  "rename.invalid": "\"{name}\" is not a valid table name",
+  "rename.taken": "A table or alias \"{name}\" already exists",
   "import.noTables": "No tables found",
   "import.renamedTable": "Renamed table \"{from}\" to \"{to}\"",
   "import.renamedColumn": "Renamed column \"{from}\" to \"{to}\"",
@@ -95,5 +98,11 @@
   "export.sqliteIdentity": "{where}: SQLite auto-increments only a single-column integer primary key",
   "export.sqliteForeignKeys": "SQLite checks foreign keys only with PRAGMA foreign_keys = ON (Cloudflare D1 always does)",
   "export.mysqlCrossSchema": "{where}: MySQL would not find \"{target}\" from another schema, so schema names are written as prefixes",
-  "export.noIndex": "{where}: {database} cannot index a {type} column; the index or unique constraint was left out"
+  "export.noIndex": "{where}: {database} cannot index a {type} column; the index or unique constraint was left out",
+  "import.lostIncrement": "Column \"{column}\": {type} cannot number itself; auto increment was dropped",
+  "export.fkMismatch": "{where}: {database} cannot relate columns of different types; the foreign key was left out",
+  "export.ormType": "{where}: there is no {type} here; written as {near}",
+  "check.fkType": "{where} ({type}) refers to {target} ({targetType}); databases want the same type",
+  "check.fkNotKey": "{where} refers to {target}, which is not a primary key or unique",
+  "export.oracleUnqualified": "{where}: from its schema the script cannot name {target}, which has none; the foreign key was left out"
 }

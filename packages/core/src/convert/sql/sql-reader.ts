@@ -30,8 +30,25 @@ interface PendingRel extends Actions {
 const STOP = new Set(('NOT NULL DEFAULT PRIMARY UNIQUE REFERENCES CHECK CONSTRAINT AUTO_INCREMENT IDENTITY GENERATED COMMENT COLLATE ' +
   'ON ENABLE DISABLE AS KEY CHARSET SPARSE ROWGUIDCOL').split(' '))
 
-const columnList = (group: Cursor) => group.split().map((c) => ({ name: c.tokens[0].value, simple: !c.tokens[1] || ['ASC', 'DESC', 'COLLATE', '('].includes(c.tokens[1].up) }))
+const columnList = (group: Cursor) => group.split().map((c) => ({ name: c.tokens[0].value, simple: !c.tokens[1] || ['ASC', 'DESC', 'COLLATE', '('].includes(c.tokens[1].up), tokens: c.tokens.slice(1) }))
 const names = (group: Cursor) => columnList(group).map((c) => c.name)
+
+/** What an index says about its columns that a diagram does not keep. */
+function keyOptions(columns: ReturnType<typeof columnList>) {
+  const found = new Set<string>()
+  for (const { tokens } of columns)
+    for (const t of tokens) {
+      if (t.up === 'DESC') found.add('DESC')
+      else if (t.up === 'COLLATE') found.add('COLLATE')
+      else if (t.up === '(') found.add('prefix length')
+    }
+  return [...found]
+}
+
+const method = (c: Cursor) => {
+  const name = c.next().value.toLowerCase()
+  return name === 'btree' ? undefined : name
+}
 
 function actions(c: Cursor) {
   const out: Actions = {}
@@ -52,7 +69,7 @@ function skippedObject(c: Cursor) {
   // MySQL writes DEFINER=user@host and other clauses before the keyword
   const head = c.tokens.slice(c.i, c.i + 12).map((t) => t.up)
   if (['TABLE', 'INDEX', 'TYPE'].includes(head[0])) return undefined
-  return head.find((w) => ['VIEW', 'TRIGGER', 'FUNCTION', 'PROCEDURE'].includes(w))
+  return head.find((w) => ['VIEW', 'TRIGGER', 'FUNCTION', 'PROCEDURE', 'EXTENSION', 'POLICY', 'DOMAIN'].includes(w))
 }
 
 /** Reads exactly one expression (for DEFAULT). */
@@ -195,6 +212,20 @@ export function readSql(source: string, syntax: SqlSyntax, locale: Locale): Impo
     rels.push({ child, columns, name, parent, parentColumns: group && names(group), ...actions(c) })
   }
 
+  const lost = (table: ImportTable, clause: string) => warnings.warn('import.skipped', { table: table.name, clause })
+
+  /** Clauses after a key that change how it behaves. */
+  function keyClauses(c: Cursor, table: ImportTable) {
+    let type: string | undefined
+    while (!c.done) {
+      if (c.take('USING') && !c.take('INDEX')) type = method(c)
+      else if (c.take('DEFERRABLE')) lost(table, 'DEFERRABLE')
+      else if (c.peek() === '(') c.group()
+      else c.next()
+    }
+    return type
+  }
+
   /** Table-level constraint; false means the item is a column. */
   function constraint(c: Cursor, table: ImportTable) {
     let name: string | undefined
@@ -207,19 +238,27 @@ export function readSql(source: string, syntax: SqlSyntax, locale: Locale): Impo
     } else if (c.take('FOREIGN', 'KEY')) {
       skip()
       const cols = names(c.group()!)
-      if (c.take('REFERENCES')) references(c, table, cols, name)
+      if (c.take('REFERENCES')) {
+        references(c, table, cols, name)
+        keyClauses(c, table)
+      }
     } else if (c.take('UNIQUE')) {
       if (!c.take('KEY')) c.take('INDEX')
       if (c.peek() !== '(' && !['CLUSTERED', 'NONCLUSTERED'].includes(c.peek())) name = c.next().value
       skip()
       addUnique(table, names(c.group()!), name)
+      keyClauses(c, table)
     } else if (c.take('CHECK')) {
       const group = c.group()
       if (group && !applyEnumCheck(table, group)) table.checks.push(portable(group))
     } else if ((c.peek() === 'KEY' || c.peek() === 'INDEX') && (c.peek(1) === '(' || c.peek(2) === '(')) {
       c.next()
-      if (c.peek() !== '(') name = c.next().value
-      table.indexes.push({ columns: names(c.group()!), name })
+      if (c.peek() !== '(' && c.peek() !== 'USING') name = c.next().value
+      let type = c.take('USING') ? method(c) : undefined
+      const columns = columnList(c.group()!)
+      for (const option of keyOptions(columns)) lost(table, option)
+      type = keyClauses(c, table) ?? type
+      table.indexes.push({ columns: columns.map((x) => x.name), name, type })
     } else if (['FULLTEXT', 'SPATIAL', 'EXCLUDE', 'LIKE', 'PERIOD'].includes(c.peek())) {
       warnings.warn('import.skipped', { table: table.name, clause: c.peek() })
     } else {
@@ -284,13 +323,20 @@ export function readSql(source: string, syntax: SqlSyntax, locale: Locale): Impo
       else if (c.take('ON', 'UPDATE')) {
         expression(c)
         warnings.warn('import.onUpdate', { column: `${table.name}.${col.name}` })
-      } else if (c.take('CONSTRAINT') || c.take('COLLATE') || c.take('CHARACTER', 'SET')) c.next()
+      } else if (c.take('COLLATE')) {
+        lost(table, 'COLLATE')
+        c.next()
+      } else if (c.take('CHARACTER', 'SET') || c.take('CHARSET')) {
+        lost(table, 'CHARACTER SET')
+        c.next()
+      } else if (c.take('DEFERRABLE')) lost(table, 'DEFERRABLE')
+      else if (c.take('CONSTRAINT')) c.next()
       else c.next()
     }
     if (rawDefault != null) {
       if (/^\(*nextval\(/i.test(rawDefault)) col.increment = true
       else col.def = normalizeDefault(rawDefault, col.type)
-      if (/^(decimal|numeric|float|double|int|bigint|smallint)/i.test(col.type)) col.def = col.def?.replace(/^'(-?\d+(\.\d+)?)'$/, '$1') ?? null
+      if (/^(decimal|numeric|float|double|int|bigint|smallint|tinyint)/i.test(col.type)) col.def = col.def?.replace(/^'(-?\d+(\.\d+)?)'$/, '$1') ?? null
     }
   }
 
@@ -339,18 +385,27 @@ export function readSql(source: string, syntax: SqlSyntax, locale: Locale): Impo
   function createIndex(c: Cursor, unique: boolean) {
     c.take('CONCURRENTLY')
     c.take('IF', 'NOT', 'EXISTS')
-    const name = c.peek() === 'ON' ? undefined : c.name().at(-1)
+    const name = c.peek() === 'ON' || c.peek() === 'USING' ? undefined : c.name().at(-1)
+    let type = c.take('USING') ? method(c) : undefined
     if (!c.take('ON')) return
     c.take('ONLY')
     const table = find(c.name())
-    if (c.take('USING')) c.next()
+    if (c.take('USING')) type = method(c)
     const group = c.group()
     if (!table || !group) return
     const cols = columnList(group)
     if (cols.some((x) => !x.simple || !column(table, x.name))) return void warnings.warn('import.expressionIndex', { table: table.name })
     const list = cols.map((x) => x.name)
+    for (const option of keyOptions(cols)) lost(table, option)
+    for (let i = c.i; i < c.tokens.length && c.tokens[i].up !== 'WHERE'; i++) {
+      if (c.tokens[i].up === 'INCLUDE') lost(table, 'INCLUDE')
+      if (c.tokens[i].up === 'DISTINCT') lost(table, 'NULLS NOT DISTINCT')
+      // MySQL names the method after the columns
+      if (c.tokens[i].up === 'USING' && c.tokens[i + 1]) type = c.tokens[i + 1].value.toLowerCase() === 'btree' ? undefined : c.tokens[i + 1].value.toLowerCase()
+    }
     const where = condition(c, list, unique)
-    if (where) table.indexes.push({ columns: list, unique: unique || undefined, name, where })
+    if (type && !where) table.indexes.push({ columns: list, unique: unique || undefined, name, type })
+    else if (where) table.indexes.push({ columns: list, unique: unique || undefined, name, type, where })
     else if (unique) addUnique(table, list, list.length > 1 ? name : undefined)
     else table.indexes.push({ columns: list, name })
   }
@@ -410,7 +465,8 @@ export function readSql(source: string, syntax: SqlSyntax, locale: Locale): Impo
         const group = c.take('AS', 'ENUM') && c.group()
         if (group) addEnum(name!, group.split().map((v) => v.tokens[0].value))
       }
-    } else if (c.take('ALTER', 'TABLE')) alterTable(c)
+    } else if (c.peek() === 'GRANT') warnings.warn('import.skippedObject', { kind: 'GRANT' })
+    else if (c.take('ALTER', 'TABLE')) alterTable(c)
     else if (c.take('COMMENT', 'ON')) comment(c)
     else syntax.readStatement(c, { table: find, column })
   }

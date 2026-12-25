@@ -1,5 +1,5 @@
 import type { Warn } from '../../i18n'
-import type { BaseType } from '../sql/sql-types'
+import type { CommonType } from '../sql/sql-types'
 import { DrizzleExporter, type DrizzleType } from './drizzle-exporter'
 import type { Column, Table } from './orm-exporter'
 
@@ -18,7 +18,7 @@ export class DrizzlePostgresExporter extends DrizzleExporter {
   protected readonly uuidDefault = 'gen_random_uuid()'
   protected readonly nowDefault = 'now()'
 
-  protected readonly types: Record<BaseType, DrizzleType> = {
+  protected readonly types: Record<CommonType, DrizzleType> = {
     int: { fn: 'integer', value: 'number' },
     bigint: { fn: 'bigint', options: "mode: 'number'", value: 'number' },
     smallint: { fn: 'smallint', value: 'number' },
@@ -40,6 +40,11 @@ export class DrizzlePostgresExporter extends DrizzleExporter {
     json: { fn: 'json' },
     jsonb: { fn: 'jsonb' },
     blob: { fn: 'bytes', custom: 'bytea' },
+  }
+
+  // json has no operators an index could use; jsonb does
+  protected unindexable(column: { kind: string }) {
+    return column.kind === 'json'
   }
 
   protected lobKeys() {

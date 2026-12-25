@@ -41,6 +41,14 @@ export class MssqlConverter extends SqlConverter {
     json: 'NVARCHAR(MAX)',
     jsonb: 'NVARCHAR(MAX)',
     blob: 'VARBINARY(MAX)',
+    tinyint: 'SMALLINT',
+    tinyint_unsigned: 'TINYINT',
+    smallint_unsigned: 'INT',
+    int_unsigned: 'BIGINT',
+    bigint_unsigned: 'DECIMAL(20,0)',
+    serial_unsigned: 'BIGINT IDENTITY(1,1)',
+    bigserial_unsigned: 'BIGINT IDENTITY(1,1)',
+    varbinary: 'VARBINARY',
   }
 
   readonly identPatterns = [/"(?:""|[^"])*"|`(?:``|[^`])*`/y, /\[(?:\]\]|[^\]])*\]/y]
@@ -48,6 +56,22 @@ export class MssqlConverter extends SqlConverter {
   // a UNIQUE constraint allows a single NULL
   protected readonly filtersNullableUnique = true
   protected readonly uuidExpression = 'NEWID()'
+
+  protected readonly maxFraction = 7
+
+  protected sizedKeyType(type: string) {
+    return /VARBINARY/.test(type) ? 'VARBINARY(255)' : 'NVARCHAR(255)'
+  }
+
+  protected longIndexPart(): string | null {
+    return null
+  }
+
+  // length and precision have to be the same too
+  protected keyTypesMatch(child: string, parent: string) {
+    const exact = (type: string) => type.replace(/ IDENTITY\(1,1\)$/, '')
+    return exact(child) === exact(parent)
+  }
 
   // needs a computed column, which the schema does not describe
   protected keyExpression(): string | null {

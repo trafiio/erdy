@@ -1,3 +1,4 @@
+import { isSerial, plainInteger } from '../sql/sql-types'
 import type { Warn } from '../../i18n'
 import { isExpression, splitName, unquote } from '../../schema/names'
 import type { Column, Schema, Table } from '../../schema/model'
@@ -40,8 +41,8 @@ export function toDbml(schema: Schema, warn: Warn = () => {}): string {
     const pk = t.columns.filter((c) => c.pk)
     const lines = t.columns.map((c) => {
       let type = (c.base ?? c.type) || 'varchar'
-      const serial = /^(big)?serial$/i.exec(type)
-      if (serial) type = serial[1] ? 'bigint' : 'int'
+      const serial = isSerial(type)
+      if (serial) type = plainInteger(type)
       if (c.enum) {
         enums.set(c.enum.name, c.enum.values)
         type = c.enum.name + (type.endsWith('[]') ? '[]' : '')

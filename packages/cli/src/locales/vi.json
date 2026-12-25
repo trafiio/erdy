@@ -1,5 +1,5 @@
 {
-  "cli.usage": "Cách dùng:\n  erdy check <file>\n  erdy export <file> --format <định dạng> [-o <file xuất>]\n\nĐịnh dạng: {formats}\n\nTùy chọn:\n  -f, --format <định dạng>  nội dung cần xuất\n  -o, --output <đường dẫn>  ghi ra file thay vì màn hình\n      --lang <en|zh|vi>     ngôn ngữ thông báo\n  -h, --help\n  -v, --version\n\nMã thoát: 0 ổn, 1 schema có lỗi, 2 dùng sai hoặc không đọc được file.",
+  "cli.usage": "Cách dùng:\n  erdy check <file>\n  erdy export <file> --format <định dạng> [-o <file xuất>]\n  erdy import <file> --format <định dạng> [-o <file xuất>]\n  erdy diff <file cũ> <file mới>\n  erdy rename <file> --table <bảng> --to <tên mới>\n\nĐịnh dạng: {formats}\nNguồn: {sources}\n\nTùy chọn:\n  -f, --format <định dạng>  định dạng cần xuất (export) hoặc đọc (import)\n  -o, --output <đường dẫn>  ghi ra file thay vì màn hình\n  -t, --table <bảng>        bảng cần đổi tên\n      --to <tên mới>        tên mới\n      --lang <en|zh|vi>     ngôn ngữ thông báo\n  -h, --help\n  -v, --version\n\nMã thoát: 0 ổn, 1 dữ liệu vào có lỗi, 2 dùng sai hoặc không đọc được file.",
   "cli.unknownCommand": "Không có lệnh \"{command}\"",
   "cli.needsFile": "Cần chỉ ra một file schema",
   "cli.needsFormat": "--format phải là một trong: {formats}",
@@ -9,5 +9,25 @@
   "cli.failed": "{count} lỗi",
   "cli.failed_one": "{count} lỗi",
   "cli.written": "Đã ghi {path}",
-  "cli.warning": "cảnh báo: {text}"
+  "cli.warning": "cảnh báo: {text}",
+  "cli.noChanges": "Không có thay đổi",
+  "cli.needsTwoFiles": "File nào? Đưa file schema cũ và file mới",
+  "cli.diff.table": "bảng",
+  "cli.diff.column": "cột",
+  "cli.diff.index": "index",
+  "cli.diff.check": "check",
+  "cli.diff.relation": "quan hệ",
+  "cli.diff.enum": "enum",
+  "cli.diff.type": "kiểu",
+  "cli.diff.nullable": "cho phép null",
+  "cli.diff.pk": "khoá chính",
+  "cli.diff.unique": "unique",
+  "cli.diff.default": "mặc định",
+  "cli.diff.note": "ghi chú",
+  "cli.diff.actions": "hành động",
+  "cli.diff.values": "giá trị",
+  "cli.diff.yes": "có",
+  "cli.diff.no": "không",
+  "cli.needsRename": "Cần file schema, --table và --to",
+  "cli.renamed": "Đã đổi \"{from}\" thành \"{to}\": {count} chỗ trong {files} file"
 }

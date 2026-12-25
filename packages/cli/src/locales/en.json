@@ -1,5 +1,5 @@
 {
-  "cli.usage": "Usage:\n  erdy check <file>\n  erdy export <file> --format <format> [-o <output>]\n\nFormats: {formats}\n\nOptions:\n  -f, --format <format>  what to write\n  -o, --output <path>    write to a file instead of the screen\n      --lang <en|zh|vi>  language of messages\n  -h, --help\n  -v, --version\n\nExit code: 0 fine, 1 the schema has errors, 2 wrong usage or unreadable file.",
+  "cli.usage": "Usage:\n  erdy check <file>\n  erdy export <file> --format <format> [-o <output>]\n  erdy import <file> --format <format> [-o <output>]\n  erdy diff <old> <new>\n  erdy rename <file> --table <table> --to <new-name>\n\nFormats: {formats}\nSources: {sources}\n\nOptions:\n  -f, --format <format>  what to write (export) or read (import)\n  -o, --output <path>    write to a file instead of the screen\n  -t, --table <table>    the table to rename\n      --to <new-name>    its new name\n      --lang <en|zh|vi>  language of messages\n  -h, --help\n  -v, --version\n\nExit code: 0 fine, 1 the input has errors, 2 wrong usage or unreadable file.",
   "cli.unknownCommand": "Unknown command \"{command}\"",
   "cli.needsFile": "Which file? Give one schema file",
   "cli.needsFormat": "--format must be one of: {formats}",
@@ -9,5 +9,25 @@
   "cli.failed": "{count} errors",
   "cli.failed_one": "{count} error",
   "cli.written": "Written to {path}",
-  "cli.warning": "warning: {text}"
+  "cli.warning": "warning: {text}",
+  "cli.noChanges": "No changes",
+  "cli.needsTwoFiles": "Which files? Give the old and the new schema file",
+  "cli.diff.table": "table",
+  "cli.diff.column": "column",
+  "cli.diff.index": "index",
+  "cli.diff.check": "check",
+  "cli.diff.relation": "relation",
+  "cli.diff.enum": "enum",
+  "cli.diff.type": "type",
+  "cli.diff.nullable": "nullable",
+  "cli.diff.pk": "primary key",
+  "cli.diff.unique": "unique",
+  "cli.diff.default": "default",
+  "cli.diff.note": "note",
+  "cli.diff.actions": "actions",
+  "cli.diff.values": "values",
+  "cli.diff.yes": "yes",
+  "cli.diff.no": "no",
+  "cli.needsRename": "Give the schema file, --table and --to",
+  "cli.renamed": "Renamed \"{from}\" to \"{to}\": {count} places in {files} files"
 }

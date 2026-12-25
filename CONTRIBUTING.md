@@ -3,7 +3,9 @@
 ```bash
 npm ci
 npm test
-npm run test:outputs   # Prisma, TypeScript and databases; MariaDB needs MARIADB_URL
+npm run test:outputs   # Prisma, TypeScript and databases; servers are used when
+                       # MYSQL_URL, MARIADB_URL, MSSQL_URL or ORACLE_URL is set
+npm run bench          # timings on large generated schemas
 npm run build
 ```
 
