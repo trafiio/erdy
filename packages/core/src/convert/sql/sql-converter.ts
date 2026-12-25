@@ -2,6 +2,7 @@ import { createWarnings, translate, DEFAULT_LOCALE, type Locale, type MessageKey
 import { isExpression, splitName, unquote } from '../../schema/names'
 import type { Actions, EnumInfo, Ref, Schema } from '../../schema/model'
 import { Converter, type ExportResult } from '../converter'
+import { quoteColumns } from '../expression'
 import type { ImportIndex, ImportModel } from '../import/model'
 import type { Cursor } from './cursor'
 import { readSql, type SchemaLookup, type SqlSyntax } from './sql-reader'
@@ -320,6 +321,7 @@ export abstract class SqlConverter extends Converter implements SqlSyntax {
       const id = space ? `${space}_${short}` : short
       const types: Record<string, string> = {}
       const checks: string[] = []
+      const sqlText = (code: string) => quoteColumns(code, t.columns, q)
       let keyDeclared = false
       const lines = t.columns.map((c) => {
         const where = `${t.name}.${c.name}`
@@ -333,7 +335,7 @@ export abstract class SqlConverter extends Converter implements SqlSyntax {
         }
         if (scalarEnum && this.checksEnums)
           checks.push(`CONSTRAINT ${q(name('ck', id, c.name))} CHECK (${q(c.name)} IN (${c.enum!.values.map((v) => this.literal(v)).join(', ')}))`)
-        if (c.check) checks.push(`CONSTRAINT ${q(name('ck', id, c.name))} CHECK (${c.check})`)
+        if (c.check) checks.push(`CONSTRAINT ${q(name('ck', id, c.name))} CHECK (${sqlText(c.check)})`)
         let line = `${q(c.name)} ${type}`
         if (c.def != null) {
           const value = scalarEnum && !/^null$/i.test(c.def)
@@ -384,7 +386,7 @@ export abstract class SqlConverter extends Converter implements SqlSyntax {
           indexes.push(`CREATE UNIQUE INDEX ${uq} ON ${qt(t.name)} (${list(cols)}) WHERE ${cols.map((c) => `${q(c)} IS NOT NULL`).join(' AND ')};`)
         else lines.push(`CONSTRAINT ${uq} UNIQUE (${list(cols)})`)
       }
-      for (const expr of t.checks) checks.push(`CONSTRAINT ${q(name('ck', id))} CHECK (${expr})`)
+      for (const expr of t.checks) checks.push(`CONSTRAINT ${q(name('ck', id))} CHECK (${sqlText(expr)})`)
       lines.push(...checks, ...(inline.get(t.name) ?? []))
       const tail = t.note ? this.tableCommentClause(t.note) : ''
       if (t.note && !tail) comment(t.name, null, t.note)
@@ -399,7 +401,7 @@ export abstract class SqlConverter extends Converter implements SqlSyntax {
           type = undefined
         }
         if (leftOut(cols)) continue
-        const parts = cols.map((c) => (isExpression(c) ? this.keyExpression(c) : q(c)))
+        const parts = cols.map((c) => (isExpression(c) ? this.keyExpression(sqlText(c)) : q(c)))
         if (parts.includes(null)) {
           warn('export.indexExpression', { table: t.name, database: this.label })
           continue
@@ -418,7 +420,7 @@ export abstract class SqlConverter extends Converter implements SqlSyntax {
         checkKey(cols.filter((c) => !isExpression(c)))
         const label = q(name(...(given ? [given] : [unique ? 'uq' : 'idx', id, ...cols])))
         const statement = this.indexStatement({ name: label, table: qt(t.name), columns: parts.join(', '), unique, type }, warn)
-        indexes.push(condition ? statement.replace(/;$/, ` WHERE ${this.partialCondition(condition, unique, t.columns, cols)};`) : statement)
+        indexes.push(condition ? statement.replace(/;$/, ` WHERE ${this.partialCondition(sqlText(condition), unique, t.columns, cols)};`) : statement)
       }
 
       const identity = new Set<string>()

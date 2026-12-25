@@ -57,6 +57,9 @@ export function tokenize(source: string, lexicon: Lexicon): Token[] {
   return tokens
 }
 
+/** Words that start a statement, never a line of an index condition. */
+const AFTER_INDEX = ['INSERT', 'UPDATE', 'DELETE', 'SELECT', 'SET', 'DROP', 'GRANT', 'REVOKE', 'COMMENT', 'DECLARE', 'IF', 'BEGIN', 'PRINT', 'USE']
+
 /** Splits into statements, also in scripts without ";". */
 export function statements(tokens: Token[]): Token[][] {
   const out: Token[][] = []
@@ -74,6 +77,8 @@ export function statements(tokens: Token[]): Token[][] {
     if (depth === 0 && t.up === ';') return flush()
     // scripts without ";"
     if (depth === 0 && t.newline && ((t.up === 'CREATE') || (t.up === 'ALTER' && next === 'TABLE') || t.up === 'EXEC')) flush()
+    // CREATE [UNIQUE] [NONCLUSTERED] INDEX ... WHERE
+    if (depth === 0 && t.newline && AFTER_INDEX.includes(t.up) && current[0]?.up === 'CREATE' && current.slice(1, 4).some((x) => x.up === 'INDEX')) flush()
     if (t.up === '(') depth++
     if (t.up === ')') depth--
     current.push(t)
