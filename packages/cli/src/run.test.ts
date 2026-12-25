@@ -130,3 +130,25 @@ describe('erdy import', () => {
     expect(await cli(['import', 'dump.sql'], files)).toMatchObject({ code: 2 })
   })
 })
+
+describe('erdy diff', () => {
+  const files = { 'a.yml': 't:\n  id: int pk\n', 'b.yml': 't:\n  id: bigint pk\n  name: string\n' }
+
+  it('lists what changed', async () => {
+    expect(await cli(['diff', 'a.yml', 'b.yml'], files)).toMatchObject({ code: 0, out: '~ column t.id: type int → bigint\n+ column t.name' })
+  })
+
+  it('says when nothing did', async () => {
+    expect((await cli(['diff', 'a.yml', 'a.yml'], files)).out).toBe('No changes')
+  })
+
+  it('compares projects of several files', async () => {
+    expect((await cli(['diff', 'db/erdy.yml', 'db/erdy.yml'], project)).code).toBe(0)
+  })
+
+  it('needs two readable, valid files', async () => {
+    expect((await cli(['diff', 'a.yml'], files)).code).toBe(2)
+    expect((await cli(['diff', 'a.yml', 'gone.yml'], files)).code).toBe(2)
+    expect(await cli(['diff', 'a.yml', 'bad.yml'], { ...files, 'bad.yml': 't:\n  id: [\n' })).toMatchObject({ code: 1, out: '' })
+  })
+})

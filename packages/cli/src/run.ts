@@ -1,5 +1,6 @@
 import { parseArgs } from 'node:util'
 import { EXPORT_FORMATS, FORMATS, exportSchema, importSchema, isExportFormat, type ExportFormat } from '@erdy/core/convert'
+import { diffSchemas, type Change } from '@erdy/core/schema/diff'
 import { parseFiles, type ProjectResult } from '@erdy/core/schema/include'
 import { version } from '../package.json'
 import { resolveLocale, translator, type Translate } from './i18n'
@@ -56,7 +57,21 @@ export async function run(argv: string[], io: Io): Promise<number> {
     io.err(message)
     return EXIT.usage
   }
-  if (command !== 'check' && command !== 'export' && command !== 'import') return usage(t('cli.unknownCommand', { command }))
+  if (command !== 'check' && command !== 'export' && command !== 'import' && command !== 'diff') return usage(t('cli.unknownCommand', { command }))
+  if (command === 'diff') {
+    if (!file || rest.length !== 1) return usage(t('cli.needsTwoFiles'))
+    const schemas: ProjectResult[] = []
+    for (const path of [file, rest[0]]) {
+      if (io.read(path) == null) return usage(t('cli.cannotRead', { path }))
+      schemas.push(parseFiles(path, io.read))
+    }
+    const broken = schemas.find((schema) => schema.errors.length)
+    if (broken) return report(broken, t, io)
+    const changes = diffSchemas(schemas[0], schemas[1])
+    if (!changes.length) io.out(t('cli.noChanges'))
+    for (const change of changes) io.out(describe(change, t))
+    return EXIT.ok
+  }
   if (!file || rest.length) return usage(t('cli.needsFile'))
   const format = values.format ?? ''
   if (command === 'export' && !isExportFormat(format)) return usage(t('cli.needsFormat', { formats }))
@@ -99,6 +114,15 @@ export async function run(argv: string[], io: Io): Promise<number> {
 
   const { text, warnings } = exportSchema(schema, format as ExportFormat, locale)
   return deliver(text, warnings)
+}
+
+const MARKS = { added: '+', removed: '-', changed: '~' } as const
+
+/** "~ column users.email: type int → bigint; nullable no → yes" */
+function describe({ kind, object, name, fields }: Change, t: Translate) {
+  const value = (text: string) => (text === 'yes' || text === 'no' ? t(`cli.diff.${text}`) : text || '∅')
+  const details = fields.map((f) => `${t(`cli.diff.${f.field}`)} ${value(f.from)} → ${value(f.to)}`).join('; ')
+  return `${MARKS[kind]} ${t(`cli.diff.${object}`)} ${name}${details && `: ${details}`}`
 }
 
 /** "file:line: message", which editors and CI logs turn into links. */

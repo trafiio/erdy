@@ -287,6 +287,7 @@ erdy export erdy.yml -f prisma-postgres -o prisma/schema.prisma
 erdy import dump.sql --format postgres -o erdy.yml
 </code></pre>
 <p>Nguồn nhập: <code>postgres</code>, <code>mysql</code>, <code>mariadb</code>, <code>sqlite</code>, <code>duckdb</code>, <code>oracle</code>, <code>mssql</code>, <code>dbml</code>.</p>
+<p><code>erdy diff cũ.yml mới.yml</code> liệt kê những gì thay đổi trong database: bảng, cột, index, check, quan hệ và enum. Đổi tên hiện thành một mục bị xoá và một mục được thêm. Lệnh không tạo script migration.</p>
 <div class="scroll"><table>
 <tr><th>Tùy chọn</th><th>Ý nghĩa</th></tr>
 <tr><td><code>-f</code>, <code>--format</code></td><td>Định dạng cần ghi</td></tr>
