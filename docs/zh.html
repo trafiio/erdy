@@ -28,6 +28,7 @@
   <a href="#partials">复用块</a>
   <a href="#aliases">表别名和带空格的名称</a>
   <a href="#expression-indexes">表达式索引和索引类型</a>
+  <a href="#partial-indexes">部分索引</a>
   <a href="#records">示例数据</a>
   <a href="#notes-project">便签和项目信息</a>
   <a href="#orm">Prisma 与 Drizzle</a>
@@ -225,6 +226,18 @@ order notes:
       type: gin
 </code></pre>
 <p>PostgreSQL 支持 <code>hash</code>、<code>gin</code>、<code>gist</code>、<code>spgist</code>、<code>brin</code>；MySQL 支持 <code>hash</code>、<code>fulltext</code>、<code>spatial</code>；Oracle 支持 <code>bitmap</code>。不支持该类型的数据库会写成普通索引并给出提示。导出 SQL Server 时省略表达式索引。</p>
+
+<h2 id="partial-indexes">部分索引</h2>
+<p><code>where</code> 让索引只覆盖满足 SQL 条件的行。常见用法：在未软删除的行中保证值唯一。</p>
+<pre data-yaml><code>users:
+  id: int pk
+  email: string
+  deleted_at: datetime?
+  _indexes:
+    - unique: [email]
+      where: deleted_at IS NULL
+</code></pre>
+<p>PostgreSQL、SQLite、SQL Server 以及 PostgreSQL 的 Drizzle 会写出该条件。其他目标不支持部分索引：唯一索引会被省略并给出警告，因为作用于所有行会拒绝合法数据；普通索引则覆盖所有行。</p>
 
 <h2 id="records">示例数据</h2>
 <p><code>_records</code> 按“列: 值”列出数据行。未写的列使用默认值。导出 SQL 时生成 <code>INSERT</code> 语句。</p>

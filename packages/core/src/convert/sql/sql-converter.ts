@@ -2,6 +2,7 @@ import { createWarnings, translate, DEFAULT_LOCALE, type Locale, type MessageKey
 import { isExpression, splitName, unquote } from '../../schema/names'
 import type { Actions, EnumInfo, Ref, Schema } from '../../schema/model'
 import { Converter, type ExportResult } from '../converter'
+import { quoteColumns } from '../expression'
 import type { ImportIndex, ImportModel } from '../import/model'
 import type { Cursor } from './cursor'
 import { readSql, type SchemaLookup, type SqlSyntax } from './sql-reader'
@@ -40,6 +41,7 @@ export abstract class SqlConverter extends Converter implements SqlSyntax {
   protected readonly checksEnums: boolean = false
   protected readonly allowsLobKeys: boolean = false
   protected readonly filtersNullableUnique: boolean = false
+  protected readonly partialIndexes: boolean = false
   protected readonly nameLimit: number = 60
   protected readonly uuidExpression: string = 'gen_random_uuid()'
   protected readonly indexTypes: readonly string[] = []
@@ -78,6 +80,10 @@ export abstract class SqlConverter extends Converter implements SqlSyntax {
   /** An expression as a key part; null when the database cannot index one. */
   protected keyExpression(expression: string): string | null {
     return expression
+  }
+
+  protected partialCondition(condition: string, _unique: boolean, _columns: SqlColumn[], _indexed: string[]): string {
+    return condition
   }
 
   protected indexStatement({ name, table, columns, unique }: IndexSpec, _warn: Warn): string {
@@ -315,6 +321,7 @@ export abstract class SqlConverter extends Converter implements SqlSyntax {
       const id = space ? `${space}_${short}` : short
       const types: Record<string, string> = {}
       const checks: string[] = []
+      const sqlText = (code: string) => quoteColumns(code, t.columns, q)
       let keyDeclared = false
       const lines = t.columns.map((c) => {
         const where = `${t.name}.${c.name}`
@@ -328,7 +335,7 @@ export abstract class SqlConverter extends Converter implements SqlSyntax {
         }
         if (scalarEnum && this.checksEnums)
           checks.push(`CONSTRAINT ${q(name('ck', id, c.name))} CHECK (${q(c.name)} IN (${c.enum!.values.map((v) => this.literal(v)).join(', ')}))`)
-        if (c.check) checks.push(`CONSTRAINT ${q(name('ck', id, c.name))} CHECK (${c.check})`)
+        if (c.check) checks.push(`CONSTRAINT ${q(name('ck', id, c.name))} CHECK (${sqlText(c.check)})`)
         let line = `${q(c.name)} ${type}`
         if (c.def != null) {
           const value = scalarEnum && !/^null$/i.test(c.def)
@@ -379,14 +386,14 @@ export abstract class SqlConverter extends Converter implements SqlSyntax {
           indexes.push(`CREATE UNIQUE INDEX ${uq} ON ${qt(t.name)} (${list(cols)}) WHERE ${cols.map((c) => `${q(c)} IS NOT NULL`).join(' AND ')};`)
         else lines.push(`CONSTRAINT ${uq} UNIQUE (${list(cols)})`)
       }
-      for (const expr of t.checks) checks.push(`CONSTRAINT ${q(name('ck', id))} CHECK (${expr})`)
+      for (const expr of t.checks) checks.push(`CONSTRAINT ${q(name('ck', id))} CHECK (${sqlText(expr)})`)
       lines.push(...checks, ...(inline.get(t.name) ?? []))
       const tail = t.note ? this.tableCommentClause(t.note) : ''
       if (t.note && !tail) comment(t.name, null, t.note)
       creates.push(`CREATE TABLE ${qt(t.name)} (\n  ${lines.join(',\n  ')}\n)${tail};`)
 
       for (const index of t.indexes) {
-        const { columns: cols, unique, name: given } = index
+        const { columns: cols, unique, name: given, where } = index
         if (isConstraint(index) || cols.some((c) => !isExpression(c) && !types[c])) continue
         let type = specialType(index)
         if (type && !this.indexTypes.includes(type)) {
@@ -394,19 +401,26 @@ export abstract class SqlConverter extends Converter implements SqlSyntax {
           type = undefined
         }
         if (leftOut(cols)) continue
-        const parts = cols.map((c) => (isExpression(c) ? this.keyExpression(c) : q(c)))
+        const parts = cols.map((c) => (isExpression(c) ? this.keyExpression(sqlText(c)) : q(c)))
         if (parts.includes(null)) {
           warn('export.indexExpression', { table: t.name, database: this.label })
           continue
         }
+        if (where && !this.partialIndexes) {
+          // a unique index over every row would reject valid data
+          warn(unique ? 'export.partialUnique' : 'export.partialIndex', { table: t.name, database: this.label })
+          if (unique) continue
+        }
+        const condition = this.partialIndexes ? where : undefined
         // keys already have an index; Oracle rejects a duplicate
-        if (!type && !unique) {
+        if (!type && !unique && !condition) {
           if (done.some((d) => sameList(d, cols))) continue
           done.push(cols)
         }
         checkKey(cols.filter((c) => !isExpression(c)))
         const label = q(name(...(given ? [given] : [unique ? 'uq' : 'idx', id, ...cols])))
-        indexes.push(this.indexStatement({ name: label, table: qt(t.name), columns: parts.join(', '), unique, type }, warn))
+        const statement = this.indexStatement({ name: label, table: qt(t.name), columns: parts.join(', '), unique, type }, warn)
+        indexes.push(condition ? statement.replace(/;$/, ` WHERE ${this.partialCondition(sqlText(condition), unique, t.columns, cols)};`) : statement)
       }
 
       const identity = new Set<string>()

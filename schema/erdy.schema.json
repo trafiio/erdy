@@ -117,7 +117,8 @@
             "columns": { "anyOf": [{ "type": "string" }, { "$ref": "#/definitions/names" }] },
             "unique": { "anyOf": [{ "type": "boolean" }, { "type": "string" }, { "$ref": "#/definitions/names" }] },
             "name": { "type": "string" },
-            "type": { "type": "string", "examples": ["btree", "hash", "gin", "gist", "brin", "fulltext", "spatial", "bitmap"] }
+            "type": { "type": "string", "examples": ["btree", "hash", "gin", "gist", "brin", "fulltext", "spatial", "bitmap"] },
+            "where": { "type": "string" }
           },
           "additionalProperties": false
         }

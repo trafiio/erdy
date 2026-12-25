@@ -1,3 +1,4 @@
+import type { SqlColumn } from './sql-types'
 import type { Warn } from '../../i18n'
 import { splitName } from '../../schema/names'
 import type { Ref } from '../../schema/model'
@@ -8,6 +9,13 @@ import { SqlConverter } from './sql-converter'
 import { reachedTwice } from '../relational'
 
 export class MssqlConverter extends SqlConverter {
+  protected readonly partialIndexes = true
+
+  // NULLs are equal to each other in a SQL Server unique index
+  protected partialCondition(condition: string, unique: boolean, columns: SqlColumn[], indexed: string[]) {
+    const nullable = unique ? indexed.filter((n) => columns.some((c) => c.name === n && c.nullable)) : []
+    return [condition, ...nullable.map((c) => `${this.quote(c)} IS NOT NULL`)].join(' AND ')
+  }
   readonly id = 'mssql'
   readonly label = 'SQL Server'
 

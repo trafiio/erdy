@@ -7,6 +7,7 @@ const string: DrizzleType = { fn: 'varchar', options: 'length: 255', value: 'str
 const INDEX_TYPES = ['hash', 'gin', 'gist', 'spgist', 'brin']
 
 export class DrizzlePostgresExporter extends DrizzleExporter {
+  protected readonly partialIndexes = true
   readonly id = 'drizzle-postgres'
   protected readonly database = 'PostgreSQL'
   protected readonly module = 'pg-core'

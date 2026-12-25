@@ -51,9 +51,9 @@ export function writeYaml({ enums, tables, rels, groups = {}, project, notes = {
     }
     const label = (n: string) => t.columns.get(n.toLowerCase())?.label ?? n
     if (t.indexes.length)
-      body._indexes = t.indexes.map(({ columns, unique, name, type }) => {
+      body._indexes = t.indexes.map(({ columns, unique, name, type, where }) => {
         const list = columns.map(label)
-        if (name || type) return { columns: list, ...(unique && { unique: true }), ...(type && { type }), ...(name && { name }) }
+        if (name || type || where) return { columns: list, ...(unique && { unique: true }), ...(type && { type }), ...(name && { name }), ...(where && { where }) }
         return unique ? { unique: list } : list
       })
     if (t.refs!.length) body._refs = t.refs

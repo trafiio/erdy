@@ -19,7 +19,7 @@ export interface LoweredTable {
 /** btree is what every database builds by default. */
 export const specialType = (index: Index) => (index.type && index.type !== 'btree' ? index.type : undefined)
 /** Only such a unique index can be written as a constraint. */
-export const isConstraint = (index: Index) => index.unique && !specialType(index) && !index.columns.some(isExpression)
+export const isConstraint = (index: Index) => index.unique && !index.where && !specialType(index) && !index.columns.some(isExpression)
 export const sameSet = (a: string[], b: string[]) => a.length === b.length && a.every((x) => b.includes(x))
 export const sameList = (a: string[], b: string[]) => a.length === b.length && a.every((x, i) => x === b[i])
 export const isKey = (t: LoweredTable, cols: string[]) => (t.pk.length && sameSet(t.pk, cols)) || t.uniques.some((u) => sameSet(u.columns, cols))

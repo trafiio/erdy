@@ -28,6 +28,7 @@
   <a href="#partials">Partials</a>
   <a href="#aliases">Table aliases and names with spaces</a>
   <a href="#expression-indexes">Expression indexes and index types</a>
+  <a href="#partial-indexes">Partial indexes</a>
   <a href="#records">Sample data</a>
   <a href="#notes-project">Sticky notes and project</a>
   <a href="#orm">Prisma and Drizzle</a>
@@ -225,6 +226,18 @@ order notes:
       type: gin
 </code></pre>
 <p>PostgreSQL has <code>hash</code>, <code>gin</code>, <code>gist</code>, <code>spgist</code> and <code>brin</code>; MySQL <code>hash</code>, <code>fulltext</code> and <code>spatial</code>; Oracle <code>bitmap</code>. A database without the type writes a normal index and says so. SQL Server export leaves out expression indexes.</p>
+
+<h2 id="partial-indexes">Partial indexes</h2>
+<p><code>where</code> limits an index to the rows that match an SQL condition. A common use is a unique value among rows that are not soft-deleted.</p>
+<pre data-yaml><code>users:
+  id: int pk
+  email: string
+  deleted_at: datetime?
+  _indexes:
+    - unique: [email]
+      where: deleted_at IS NULL
+</code></pre>
+<p>PostgreSQL, SQLite, SQL Server and Drizzle for PostgreSQL write the condition. The other targets have no partial index: a unique one is left out with a warning, because over every row it would reject valid data, and a plain one is written over every row.</p>
 
 <h2 id="records">Sample data</h2>
 <p><code>_records</code> lists rows as column and value pairs. Columns left out take their default. SQL export writes them as <code>INSERT</code> statements.</p>
