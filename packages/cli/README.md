@@ -49,6 +49,16 @@ indexes, checks, relations and enums. Layout, colours, groups, notes on the
 canvas and sample rows are ignored. A rename shows as a removal and an
 addition. It writes no migration script.
 
+## Renaming a table
+
+```bash
+erdy rename erdy.yml --table products --to goods
+```
+
+It changes the declaration, the relations and the groups that name the table,
+in every included file, and leaves comments and layout alone. Aliases keep
+their names. The files are written in place.
+
 Exit code: `0` fine, `1` the schema has errors or the input
 cannot be imported (nothing is written), `2`
 wrong usage or an unreadable file. Messages follow `LANG`, or `--lang en|zh|vi`.

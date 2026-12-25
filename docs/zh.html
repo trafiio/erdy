@@ -288,6 +288,7 @@ erdy import dump.sql --format postgres -o erdy.yml
 </code></pre>
 <p>导入来源: <code>postgres</code>, <code>mysql</code>, <code>mariadb</code>, <code>sqlite</code>, <code>duckdb</code>, <code>oracle</code>, <code>mssql</code>, <code>dbml</code>.</p>
 <p><code>erdy diff old.yml new.yml</code> 列出数据库的变化：表、列、索引、检查约束、关系和枚举。重命名会显示为一删一增。它不生成迁移脚本。</p>
+<p><code>erdy rename erdy.yml --table products --to goods</code> 在声明、关系和分组中重命名表，涵盖所有包含的文件，并保留注释和格式。</p>
 <div class="scroll"><table>
 <tr><th>选项</th><th>含义</th></tr>
 <tr><td><code>-f</code>, <code>--format</code></td><td>输出格式</td></tr>

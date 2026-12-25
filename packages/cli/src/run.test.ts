@@ -152,3 +152,21 @@ describe('erdy diff', () => {
     expect(await cli(['diff', 'a.yml', 'bad.yml'], { ...files, 'bad.yml': 't:\n  id: [\n' })).toMatchObject({ code: 1, out: '' })
   })
 })
+
+describe('erdy rename', () => {
+  it('renames a table across included files and writes only those that change', async () => {
+    const { code, out, written } = await cli(['rename', 'db/erdy.yml', '--table', 'users', '--to', 'accounts'], project)
+    expect(code).toBe(0)
+    expect(out).toBe('Renamed "users" to "accounts": 2 places in 2 files')
+    expect(written['db/modules/auth.yml']).toContain('accounts:\n')
+    expect(written['db/modules/blog.yml']).toContain('int > accounts.id')
+    expect(Object.keys(written)).toHaveLength(2)
+  })
+
+  it('writes nothing when the name is taken or the table is missing', async () => {
+    for (const [from, to] of [['users', 'posts'], ['nope', 'x']])
+      expect(await cli(['rename', 'db/erdy.yml', '-t', from, '--to', to], project)).toMatchObject({ code: 1, written: {} })
+    for (const args of [['-t', 'users'], ['--to', 'x'], ['users', 'x']])
+      expect((await cli(['rename', 'db/erdy.yml', ...args], project)).code).toBe(2)
+  })
+})

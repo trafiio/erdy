@@ -2,6 +2,7 @@ import { parseArgs } from 'node:util'
 import { EXPORT_FORMATS, FORMATS, exportSchema, importSchema, isExportFormat, type ExportFormat } from '@erdy/core/convert'
 import { diffSchemas, type Change } from '@erdy/core/schema/diff'
 import { parseFiles, type ProjectResult } from '@erdy/core/schema/include'
+import { applyEdits, renameTable } from '@erdy/core/schema/rename'
 import { version } from '../package.json'
 import { resolveLocale, translator, type Translate } from './i18n'
 
@@ -21,6 +22,8 @@ export const EXIT = { ok: 0, invalid: 1, usage: 2 } as const
 const OPTIONS = {
   format: { type: 'string', short: 'f' },
   output: { type: 'string', short: 'o' },
+  table: { type: 'string', short: 't' },
+  to: { type: 'string' },
   lang: { type: 'string' },
   help: { type: 'boolean', short: 'h' },
   version: { type: 'boolean', short: 'v' },
@@ -57,7 +60,7 @@ export async function run(argv: string[], io: Io): Promise<number> {
     io.err(message)
     return EXIT.usage
   }
-  if (command !== 'check' && command !== 'export' && command !== 'import' && command !== 'diff') return usage(t('cli.unknownCommand', { command }))
+  if (command !== 'check' && command !== 'export' && command !== 'import' && command !== 'diff' && command !== 'rename') return usage(t('cli.unknownCommand', { command }))
   if (command === 'diff') {
     if (!file || rest.length !== 1) return usage(t('cli.needsTwoFiles'))
     const schemas: ProjectResult[] = []
@@ -70,6 +73,32 @@ export async function run(argv: string[], io: Io): Promise<number> {
     const changes = diffSchemas(schemas[0], schemas[1])
     if (!changes.length) io.out(t('cli.noChanges'))
     for (const change of changes) io.out(describe(change, t))
+    return EXIT.ok
+  }
+  if (command === 'rename') {
+    const { table: from, to } = values
+    if (!file || rest.length || !from || !to) return usage(t('cli.needsRename'))
+    if (io.read(file) == null) return usage(t('cli.cannotRead', { path: file }))
+    const schema = parseFiles(file, io.read)
+    if (schema.errors.length) return report(schema, t, io)
+    const files = schema.files.map((path) => ({ path, text: io.read(path)! }))
+    const result = renameTable(files, from, to)
+    if ('error' in result) {
+      io.err(t(result.error))
+      return EXIT.invalid
+    }
+    const changed = files.flatMap(({ path, text }, i) => (result.edits[i].length ? [{ path, text: applyEdits(text, result.edits[i]) }] : []))
+    // never leave a project that no longer reads
+    const after = parseFiles(file, (path) => changed.find((f) => f.path === path)?.text ?? io.read(path))
+    if (after.errors.length) return report(after, t, io)
+    for (const { path, text } of changed) {
+      try {
+        io.write(path, text)
+      } catch (e) {
+        return usage(t('cli.cannotWrite', { path, reason: (e as Error).message }))
+      }
+    }
+    io.out(t('cli.renamed', { from, to, count: result.edits.flat().length, files: changed.length }))
     return EXIT.ok
   }
   if (!file || rest.length) return usage(t('cli.needsFile'))

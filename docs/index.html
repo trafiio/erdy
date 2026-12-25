@@ -288,6 +288,7 @@ erdy import dump.sql --format postgres -o erdy.yml
 </code></pre>
 <p>Import sources: <code>postgres</code>, <code>mysql</code>, <code>mariadb</code>, <code>sqlite</code>, <code>duckdb</code>, <code>oracle</code>, <code>mssql</code>, <code>dbml</code>.</p>
 <p><code>erdy diff old.yml new.yml</code> lists what changed in the database: tables, columns, indexes, checks, relations and enums. A rename shows as a removal and an addition. It writes no migration script.</p>
+<p><code>erdy rename erdy.yml --table products --to goods</code> renames a table in its declaration, relations and groups, across included files, keeping comments and layout.</p>
 <div class="scroll"><table>
 <tr><th>Option</th><th>Meaning</th></tr>
 <tr><td><code>-f</code>, <code>--format</code></td><td>What to write</td></tr>
