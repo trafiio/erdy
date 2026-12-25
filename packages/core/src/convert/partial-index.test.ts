@@ -62,3 +62,20 @@ CREATE TRIGGER t BEFORE INSERT ON public.users FOR EACH ROW EXECUTE FUNCTION f()
     expect(warnings).toEqual(expect.arrayContaining(['Skipped VIEW: not part of a diagram', 'Skipped TRIGGER: not part of a diagram']))
   })
 })
+
+describe('a script without ";"', () => {
+  it('does not take the next statement into the condition', async () => {
+    const { yaml } = await importSchema('CREATE TABLE t (a int, b int)\nCREATE NONCLUSTERED INDEX i ON t (a)\nWHERE b = 1\nINSERT INTO t VALUES (1, 1)\n', 'mssql')
+    expect(parseSchema(yaml).tables[0].indexes[0].where).toBe('b = 1')
+  })
+})
+
+describe('names inside SQL', () => {
+  const names = parseSchema('t:\n  id: int pk\n  order: int\n  deletedAt: datetime?\n  _checks:\n    - order > 0 AND deletedAt IS NULL\n')
+
+  it.each([['postgres', '"order" > 0 AND "deletedAt"'], ['mysql', '`order` > 0 AND `deletedAt`'], ['mssql', '[order] > 0 AND [deletedAt]'], ['drizzle-mysql', '`order` > 0 AND `deletedAt`']] as const)(
+    'are quoted for %s', (format, expected) => {
+      const { text } = exportSchema(names, format, 'en')
+      expect(text.replaceAll('\\`', '`')).toContain(expected)
+    })
+})

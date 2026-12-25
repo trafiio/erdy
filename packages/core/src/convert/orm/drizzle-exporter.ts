@@ -1,4 +1,5 @@
 import type { Warn } from '../../i18n'
+import { quoteColumns } from '../expression'
 import { isExpression, unquote } from '../../schema/names'
 import type { Schema } from '../../schema/model'
 import { isConstraint, specialType } from '../relational'
@@ -51,6 +52,11 @@ function inCircle(table: Table, relations: Relation[]) {
 /** A Drizzle ORM schema module (drizzle-orm 0.4x). */
 export abstract class DrizzleExporter extends OrmExporter {
   protected readonly partialIndexes: boolean = false
+
+  /** A column name inside SQL kept as written. */
+  protected quoteColumn(name: string) {
+    return `"${name.replaceAll('"', '""')}"`
+  }
   abstract readonly id: string
   protected readonly filename = 'schema.ts'
   protected abstract readonly module: string
@@ -129,6 +135,7 @@ export abstract class DrizzleExporter extends OrmExporter {
 
     const blocks = tables.map((t) => {
       const own = (c: string) => member('table', c)
+      const sqlText = (code: string) => quoteColumns(code, t.columns, (n) => this.quoteColumn(n))
       const lines = t.columns.map((c) => {
         const where = `${t.name}.${c.name}`
         const list = c.array && this.lists
@@ -158,18 +165,18 @@ export abstract class DrizzleExporter extends OrmExporter {
       for (const index of t.indexes) {
         if (isConstraint(index) || index.columns.some((c) => !isExpression(c) && !t.columns.some((x) => x.name === c))) continue
         const label = text(index.name ?? name(index.unique ? 'uq' : 'idx', t.short, ...index.columns))
-        const on = index.columns.map((c) => (isExpression(c) ? (imports.add('sql'), raw(`(${c})`)) : own(c))).join(', ')
+        const on = index.columns.map((c) => (isExpression(c) ? (imports.add('sql'), raw(`(${sqlText(c)})`)) : own(c))).join(', ')
         if (index.where && !this.partialIndexes) {
           warn(index.unique ? 'export.partialUnique' : 'export.partialIndex', { table: t.name, database: this.database })
           if (index.unique) continue
         }
         const line = this.indexLine(`${use(index.unique ? 'uniqueIndex' : 'index')}(${label})`, on, specialType(index), t, warn)
         if (index.where && this.partialIndexes) imports.add('sql')
-        extra.push(index.where && this.partialIndexes ? `${line}.where(${raw(`${index.where}`)})` : line)
+        extra.push(index.where && this.partialIndexes ? `${line}.where(${raw(sqlText(index.where))})` : line)
       }
       const checks = [
-        ...t.columns.flatMap((c) => (c.check ? [[name('ck', t.short, c.name), c.check]] : [])),
-        ...t.checks.map((code) => [name('ck', t.short), code]),
+        ...t.columns.flatMap((c) => (c.check ? [[name('ck', t.short, c.name), sqlText(c.check)]] : [])),
+        ...t.checks.map((code) => [name('ck', t.short), sqlText(code)]),
       ]
       for (const [label, code] of checks) {
         imports.add('sql')

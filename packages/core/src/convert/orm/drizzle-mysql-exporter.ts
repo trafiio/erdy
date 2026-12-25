@@ -9,6 +9,10 @@ const quoted = (value: string) => `'${value.replaceAll('\\', '\\\\').replaceAll(
 export class DrizzleMysqlExporter extends DrizzleExporter {
   readonly id = 'drizzle-mysql'
   protected readonly database = 'MySQL'
+
+  protected quoteColumn(name: string) {
+    return `\`${name.replaceAll('`', '``')}\``
+  }
   protected readonly module = 'mysql-core'
   protected readonly tableFn = 'mysqlTable'
   protected readonly schemaFn = 'mysqlSchema'
