@@ -85,7 +85,7 @@ teams:
   ])('%s -> %s', (from, to) => {
     const old = parsed(base)
     const next = parsed(base.replace(from, to))
-    expect(exportSchema(next, 'postgres', 'en').text).not.toBe(exportSchema(old, 'postgres', 'en').text)
+    expect(exportSchema(next, 'postgres').text).not.toBe(exportSchema(old, 'postgres').text)
     expect(diffSchemas(old, next)).not.toEqual([])
   })
 })

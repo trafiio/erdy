@@ -1,4 +1,4 @@
-import type { Warn } from '../../i18n'
+import type { Warn } from '../../messages'
 import type { CommonType } from '../sql/sql-types'
 import { DrizzleExporter, type DrizzleType } from './drizzle-exporter'
 import type { Column, Table } from './orm-exporter'

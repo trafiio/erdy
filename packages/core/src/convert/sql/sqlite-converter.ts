@@ -1,4 +1,4 @@
-import { translate, type Locale, type Warn } from '../../i18n'
+import { type Warn } from '../../messages'
 import type { ImportModel } from '../import/model'
 import type { BaseType } from './sql-types'
 import { SqlConverter, type IdentityColumn } from './sql-converter'
@@ -104,8 +104,8 @@ export class SqliteConverter extends SqlConverter {
     return text.split('\n').map((line) => `-- ${target}: ${line}`).join('\n')
   }
 
-  protected headerNotes(locale: Locale, foreignKeys: number) {
-    return foreignKeys ? [translate(locale, 'export.sqliteForeignKeys')] : []
+  protected notes(warn: Warn, foreignKeys: number) {
+    if (foreignKeys) warn('export.sqliteForeignKeys')
   }
 }
 

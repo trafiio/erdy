@@ -1,3 +1,4 @@
+import { exportSchema } from '../english'
 // The generated schema.prisma files must pass the real Prisma validator.
 import { execFile } from 'node:child_process'
 import { mkdtempSync, rmSync, writeFileSync } from 'node:fs'
@@ -6,7 +7,6 @@ import { join } from 'node:path'
 import { fileURLToPath } from 'node:url'
 import { promisify } from 'node:util'
 import { afterAll, describe, expect, it } from 'vitest'
-import { exportSchema } from '../../packages/core/src/convert'
 import { fixtures, schemaOf } from './fixtures'
 
 const run = promisify(execFile)
@@ -23,6 +23,6 @@ async function validate(name: string, text: string) {
 
 describe.each(['prisma-postgres', 'prisma-mysql', 'prisma-mssql'] as const)('%s', (format) => {
   it.concurrent.each(fixtures)('$name is valid', async (fixture) => {
-    expect(await validate(`${format}-${fixture.name}`, exportSchema(schemaOf(fixture), format, 'en').text)).toBe('')
+    expect(await validate(`${format}-${fixture.name}`, exportSchema(schemaOf(fixture), format).text)).toBe('')
   })
 })

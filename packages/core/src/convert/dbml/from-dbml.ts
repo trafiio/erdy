@@ -1,4 +1,4 @@
-import { createWarnings, type Locale } from '../../i18n'
+import { createWarnings } from '../../messages'
 import type { ImportColumn, ImportIndex, ImportModel, ImportRel, ImportTable } from '../import/model'
 import { isExpression } from '../../schema/names'
 import type { ReferentialAction } from '../../schema/model'
@@ -16,8 +16,8 @@ const asExpression = (text: string) => (isExpression(text) ? text : `(${text})`)
 const schemaOf = (item: { schemaName?: string | null }) => item.schemaName ?? 'public'
 
 /** `database` is the parser's raw data; its types do not cover what is read here. */
-export function fromDbml(database: any, locale: Locale): ImportModel {
-  const warnings = createWarnings(locale)
+export function fromDbml(database: any): ImportModel {
+  const warnings = createWarnings()
   const space = (s?: string) => (s && s !== 'public' ? `${s}.` : '')
 
   // keeps each schema's items together, in the order the schemas first appear

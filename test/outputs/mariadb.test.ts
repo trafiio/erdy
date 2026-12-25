@@ -1,8 +1,8 @@
+import { exportSchema } from '../english'
 // The MariaDB script must run on a real server, given in MARIADB_URL, e.g.
 // mariadb://erdy:erdy@127.0.0.1:3306
 import { createConnection } from 'mariadb'
 import { describe, expect, it } from 'vitest'
-import { exportSchema } from '../../packages/core/src/convert'
 import { schemaOf, valid } from './fixtures'
 import { expectSameStructure } from './read-back'
 
@@ -19,7 +19,7 @@ describe.skipIf(!url)('mariadb', () => {
       await db.query(`DROP DATABASE IF EXISTS ${database}`)
       await db.query(`CREATE DATABASE ${database}`)
       await db.query(`USE ${database}`)
-      const script = exportSchema(schemaOf(fixture), 'mariadb', 'en').text
+      const script = exportSchema(schemaOf(fixture), 'mariadb').text
       await db.query(script)
       const tables: string[] = []
       for (const row of await db.query("SHOW FULL TABLES WHERE Table_type = 'BASE TABLE'")) {

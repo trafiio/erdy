@@ -1,4 +1,4 @@
-import type { Warn } from '../../i18n'
+import type { Warn } from '../../messages'
 import type { EnumInfo } from '../../schema/model'
 import type { BaseType, SqlColumn } from './sql-types'
 import { SqlConverter, type IndexSpec } from './sql-converter'

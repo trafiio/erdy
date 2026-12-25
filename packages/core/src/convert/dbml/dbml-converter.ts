@@ -1,4 +1,4 @@
-import { createWarnings, type Locale } from '../../i18n'
+import { createWarnings } from '../../messages'
 import type { Schema } from '../../schema/model'
 import { Converter, type ExportResult } from '../converter'
 import type { ImportModel } from '../import/model'
@@ -9,12 +9,12 @@ export class DbmlConverter extends Converter {
   readonly id = 'dbml'
   readonly label = 'DBML'
 
-  export(schema: Schema, locale: Locale): ExportResult {
-    const warnings = createWarnings(locale)
+  export(schema: Schema): ExportResult {
+    const warnings = createWarnings()
     return { text: toDbml(schema, warnings.warn), warnings: warnings.list(), filename: 'erdy.dbml' }
   }
 
-  protected async read(source: string, locale: Locale): Promise<ImportModel> {
+  protected async read(source: string): Promise<ImportModel> {
     // large library, loaded on demand
     const { Compiler, DEFAULT_ENTRY, MemoryProjectLayout } = await import('@dbml/parse')
     const { mergePartials } = await import('./merge-partials')
@@ -26,6 +26,6 @@ export class DbmlConverter extends Converter {
       const diags = errors.map((e) => ({ message: e.diagnostic, location: { start: { line: e.nodeOrToken.startPos.line + 1 } } }))
       throw Object.assign(new Error(), { diags })
     }
-    return fromDbml(mergePartials(parse.rawDb(DEFAULT_ENTRY)), locale)
+    return fromDbml(mergePartials(parse.rawDb(DEFAULT_ENTRY)))
   }
 }

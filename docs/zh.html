@@ -325,11 +325,12 @@ _include:
 import { parseSchema } from '@erdy/core/schema/parse'
 
 const schema = parseSchema('users:\n  id: serial pk\n')
-const { text, warnings, filename } = exportSchema(schema, 'postgres', 'en')
+const { text, warnings, filename } = exportSchema(schema, 'postgres')
 
-const imported = await importSchema('CREATE TABLE a (id int PRIMARY KEY);', 'mysql', 'en')
+const imported = await importSchema('CREATE TABLE a (id int PRIMARY KEY);', 'mysql')
 </code></pre>
 <p>使用结果前请先检查 <code>schema.errors</code>。<code>importSchema</code> 返回 <code>{ yaml, warnings }</code>。处理多个文件时，<code>@erdy/core/schema/include</code> 中的 <code>parseFiles(entry, read)</code> 接收一个返回路径内容或 <code>null</code> 的函数。<code>EXPORT_FORMATS</code> 列出格式名称和标签。</p>
+<p>本库不向用户输出任何文字。<code>schema.errors</code>、<code>warnings</code> 以及抛出的 <code>CodedError</code>（在 <code>details</code> 中）只包含代码和参数，例如 <code>{ code: 'export.fkType', params: { where } }</code>。请为每个代码编写自己的文字；<code>@erdy/core/messages</code> 中的 <code>Code</code> 列出了全部代码。</p>
 
 <h2 id="editor-schema">在编辑器中自动补全</h2>
 <p>在 <code>.yml</code> 文件开头加上下面任一注释，输入时即可获得提示和结构检查。VS Code 需要安装 Red Hat 的 YAML 扩展。</p>

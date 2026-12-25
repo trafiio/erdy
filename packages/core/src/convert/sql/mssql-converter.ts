@@ -1,5 +1,5 @@
 import type { SqlColumn } from './sql-types'
-import type { Warn } from '../../i18n'
+import type { Warn } from '../../messages'
 import { splitName } from '../../schema/names'
 import type { Ref } from '../../schema/model'
 import type { Cursor } from './cursor'

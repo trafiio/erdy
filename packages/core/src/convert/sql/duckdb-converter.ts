@@ -1,4 +1,5 @@
-import type { MessageKey, Warn } from '../../i18n'
+import type { ForeignKeyProblem } from './sql-converter'
+import type { Warn } from '../../messages'
 import type { EnumInfo } from '../../schema/model'
 import { isKey, type LoweredTable } from '../relational'
 import type { ImportModel } from '../import/model'
@@ -118,7 +119,7 @@ export class DuckdbConverter extends SqlConverter {
     return null
   }
 
-  protected rejectsForeignKey({ child, parent }: ForeignKey, tables: Map<string, LoweredTable>, cycle: boolean): MessageKey | null {
+  protected rejectsForeignKey({ child, parent }: ForeignKey, tables: Map<string, LoweredTable>, cycle: boolean): ForeignKeyProblem | null {
     if (cycle) return 'export.fkCycle'
     const target = tables.get(parent.table)!
     if (!isKey(target, parent.columns)) return 'export.fkNoKey'

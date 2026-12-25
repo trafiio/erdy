@@ -1,9 +1,10 @@
+import { exportSchema, importSchema } from '../../../../../test/english'
 // What SQLite, MariaDB and DuckDB do differently.
 import { describe, expect, it } from 'vitest'
-import { EXPORT_FORMATS, exportSchema, FORMAT_GROUPS, type Dialect, importSchema } from '..'
+import { EXPORT_FORMATS, FORMAT_GROUPS, type Dialect } from '..'
 import { parseSchema } from '../../schema/parse'
 
-const out = (yaml: string, format: Dialect) => exportSchema(parseSchema(yaml), format, 'en')
+const out = (yaml: string, format: Dialect) => exportSchema(parseSchema(yaml), format)
 const sql = (yaml: string, format: Dialect) => out(yaml, format).text
 
 const linked = 'c:\n  id: serial pk\n  p_id: int > p.id delete:cascade\np:\n  id: int pk\n'
@@ -96,7 +97,7 @@ describe('MariaDB', () => {
 })
 
 describe('import of scripts written by hand or dumped', () => {
-  const read = async (script: string, dialect: Dialect) => (await importSchema(script, dialect, 'en')).yaml
+  const read = async (script: string, dialect: Dialect) => (await importSchema(script, dialect)).yaml
 
   it('reads what SQLite stores', async () => {
     const yaml = await read(`CREATE TABLE users (id INTEGER PRIMARY KEY AUTOINCREMENT, [full name] TEXT,

@@ -1,4 +1,4 @@
-import type { Warn } from '../../i18n'
+import type { Warn } from '../../messages'
 import { splitName } from '../../schema/names'
 import type { ImportIndex, ImportModel } from '../import/model'
 import { isLob, type BaseType, type ForeignKey } from './sql-types'

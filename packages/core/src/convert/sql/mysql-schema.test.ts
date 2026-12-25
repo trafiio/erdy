@@ -1,8 +1,8 @@
+import { exportSchema } from '../../../../../test/english'
 import { describe, expect, it } from 'vitest'
-import { exportSchema } from '..'
 import { parseSchema } from '../../schema/parse'
 
-const mysql = (yaml: string) => exportSchema(parseSchema(yaml), 'mysql', 'en')
+const mysql = (yaml: string) => exportSchema(parseSchema(yaml), 'mysql')
 
 describe('MySQL schemas', () => {
   it('are prefixed when a key leads from a schema to a table without one', () => {
@@ -25,7 +25,7 @@ describe('MySQL schemas', () => {
 
   it('does not change PostgreSQL', () => {
     const yaml = 'users:\n  id: int pk\nauth.sessions:\n  u: int > users.id\n'
-    expect(exportSchema(parseSchema(yaml), 'postgres', 'en').text).toContain('"auth"."sessions"')
+    expect(exportSchema(parseSchema(yaml), 'postgres').text).toContain('"auth"."sessions"')
   })
 })
 
@@ -46,6 +46,6 @@ describe('MySQL JSON columns', () => {
   })
 
   it('leave PostgreSQL as it was', () => {
-    expect(exportSchema(parseSchema('t:\n  id: int pk\n  m: jsonb\n  _indexes: [[m]]\n'), 'postgres', 'en').text).toContain('CREATE INDEX')
+    expect(exportSchema(parseSchema('t:\n  id: int pk\n  m: jsonb\n  _indexes: [[m]]\n'), 'postgres').text).toContain('CREATE INDEX')
   })
 })

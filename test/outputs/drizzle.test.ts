@@ -1,3 +1,4 @@
+import { exportSchema } from '../english'
 // The generated schema.ts files must type check, load, resolve their relations
 // and, for PostgreSQL, give a migration a real server runs.
 import { mkdirSync, rmSync, writeFileSync } from 'node:fs'
@@ -8,7 +9,6 @@ import { PGlite } from '@electric-sql/pglite'
 import { generateDrizzleJson, generateMigration } from 'drizzle-kit/api'
 import { createTableRelationsHelpers, extractTablesRelationalConfig, normalizeRelation } from 'drizzle-orm'
 import { afterAll, beforeAll, describe, expect, it } from 'vitest'
-import { exportSchema } from '../../packages/core/src/convert'
 import { fixtures, schemaOf, valid } from './fixtures'
 
 const root = fileURLToPath(new URL('../..', import.meta.url))
@@ -20,7 +20,7 @@ const file = (format: string, name: string) => join(dir, `${format}-${name}.ts`)
 beforeAll(() => {
   rmSync(dir, { recursive: true, force: true })
   mkdirSync(dir, { recursive: true })
-  for (const format of FORMATS) for (const fixture of fixtures) writeFileSync(file(format, fixture.name), exportSchema(schemaOf(fixture), format, 'en').text)
+  for (const format of FORMATS) for (const fixture of fixtures) writeFileSync(file(format, fixture.name), exportSchema(schemaOf(fixture), format).text)
 })
 afterAll(() => rmSync(dir, { recursive: true, force: true }))
 

@@ -1,8 +1,8 @@
+import { exportSchema } from '../english'
 // The MySQL script must run on a real server, given in MYSQL_URL, e.g.
 // mariadb://root:erdy@127.0.0.1:3306
 import { createConnection, type Connection } from 'mariadb'
 import { describe, expect, it } from 'vitest'
-import { exportSchema } from '../../packages/core/src/convert'
 import { parseSchema } from '../../packages/core/src/schema/parse'
 import { valid } from './fixtures'
 
@@ -40,7 +40,7 @@ describe.skipIf(!url)('mysql', () => {
       await clean(db)
       await db.query('CREATE DATABASE app')
       await db.query('USE app')
-      await db.query(exportSchema(parseSchema(fixture.text), 'mysql', 'en').text)
+      await db.query(exportSchema(parseSchema(fixture.text), 'mysql').text)
     } finally {
       await db.end()
     }

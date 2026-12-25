@@ -1,5 +1,6 @@
 import { parseArgs } from 'node:util'
 import { EXPORT_FORMATS, FORMATS, exportSchema, importSchema, isExportFormat, type ExportFormat } from '@erdy/core/convert'
+import { CodedError, type Message } from '@erdy/core/messages'
 import { checkRelations } from '@erdy/core/schema/check'
 import { diffSchemas, type Change } from '@erdy/core/schema/diff'
 import { parseFiles, type ProjectResult } from '@erdy/core/schema/include'
@@ -110,8 +111,9 @@ export async function run(argv: string[], io: Io): Promise<number> {
   if (source == null) return usage(t('cli.cannotRead', { path: file }))
 
   /** To the screen, or to the file of --output. */
-  const deliver = (text: string, warnings: string[]) => {
-    for (const warning of warnings) io.err(t('cli.warning', { text: warning }))
+  const deliver = (text: string, warnings: Message[]) => {
+    // one line each, whatever a name or a value holds
+    for (const warning of warnings) io.err(t('cli.warning', { text: t(warning).replace(/[\r\n\u2028\u2029]+/g, ' ') }))
     if (!values.output) {
       io.out(text.replace(/\n$/, ''))
       return EXIT.ok
@@ -127,10 +129,11 @@ export async function run(argv: string[], io: Io): Promise<number> {
 
   if (command === 'import') {
     try {
-      const { yaml, warnings } = await importSchema(source, format as SourceFormat, locale)
+      const { yaml, warnings } = await importSchema(source, format as SourceFormat)
       return deliver(yaml, warnings)
     } catch (e) {
-      io.err(`${file}: ${(e as Error).message}`)
+      const reasons = e instanceof CodedError ? e.details.map((d) => t(d)) : [(e as Error).message]
+      for (const reason of reasons) io.err(`${file}: ${reason}`)
       return EXIT.invalid
     }
   }
@@ -143,7 +146,7 @@ export async function run(argv: string[], io: Io): Promise<number> {
     return EXIT.ok
   }
 
-  const { text, warnings } = exportSchema(schema, format as ExportFormat, locale)
+  const { text, warnings } = exportSchema(schema, format as ExportFormat)
   return deliver(text, warnings)
 }
 

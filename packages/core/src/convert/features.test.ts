@@ -1,10 +1,11 @@
+import { toSql, importSchema } from '../../../../test/english'
 import { describe, it, expect } from 'vitest'
 import { readFileSync } from 'node:fs'
 import { parseSchema } from '../schema/parse'
-import { toSql, DIALECTS, type Dialect } from './index'
+import { DIALECTS, type Dialect } from './index'
 import { toDbml } from './dbml/to-dbml'
-import { importSchema, normalizeType } from './index'
-import { sample } from '../schema/sample'
+import { normalizeType } from './index'
+import { SAMPLE } from '../schema/sample'
 import type { Schema } from '../schema/model'
 import type { SourceFormat } from './index'
 
@@ -93,7 +94,7 @@ describe('DBML and SQL import', () => {
     refs: s.refs.map((r) => r.id).sort(),
   })
   it('YAML -> DBML -> YAML keeps the structure', async () => {
-    const full = sample('en') + '\nblog.extra:\n  a: int pk\n  b: int pk\n  s:\n    type: string = "it\'s"\n    note: "two\\nlines"\n    check: s <> \'\'\n  _color: "#aabbcc"\n  _note: a note\n  _checks: [a > 0]\n  _indexes:\n    - unique: [b, s]\nchild:\n  x: int\n  y: int\n  _refs: ["(x, y) > blog.extra.(a, b) delete:cascade"]\n_groups:\n  g: {tables: [blog.extra], color: "#112233"}\n'
+    const full = SAMPLE + '\nblog.extra:\n  a: int pk\n  b: int pk\n  s:\n    type: string = "it\'s"\n    note: "two\\nlines"\n    check: s <> \'\'\n  _color: "#aabbcc"\n  _note: a note\n  _checks: [a > 0]\n  _indexes:\n    - unique: [b, s]\nchild:\n  x: int\n  y: int\n  _refs: ["(x, y) > blog.extra.(a, b) delete:cascade"]\n_groups:\n  g: {tables: [blog.extra], color: "#112233"}\n'
     const before = ok(full)
     const { yaml } = await importSchema(toDbml(before), 'dbml')
     const after = ok(yaml)
@@ -116,7 +117,7 @@ describe('DBML and SQL import', () => {
     expect(s.refs).toMatchObject([{ op: '>', onDelete: 'cascade', from: { table: 'b' }, to: { table: 'a' } }])
   })
   it.each(Object.keys(DIALECTS) as Dialect[])('SQL exported for %s imports back with the same structure', async (d) => {
-    const full = sample('en') + '\nblog.extra:\n  _note: table note\n  a: int pk\n  b: int pk\n  s:\n    type: string = "it\'s"\n    note: column note\n  n: decimal(10,2) = -1\n  _indexes:\n    - unique: [b, s]\n    - [s, n]\nchild:\n  x: int?\n  y: int?\n  _refs: ["(x, y) > blog.extra.(a, b) delete:set-null"]\n'
+    const full = SAMPLE + '\nblog.extra:\n  _note: table note\n  a: int pk\n  b: int pk\n  s:\n    type: string = "it\'s"\n    note: column note\n  n: decimal(10,2) = -1\n  _indexes:\n    - unique: [b, s]\n    - [s, n]\nchild:\n  x: int?\n  y: int?\n  _refs: ["(x, y) > blog.extra.(a, b) delete:set-null"]\n'
     const before = ok(full)
     const { yaml } = await importSchema(toSql(before, d).sql, d)
     const after = ok(yaml)

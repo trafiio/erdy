@@ -42,7 +42,7 @@ _groups:
   sales: [U, order items]
 `
 
-const messages = (text: string) => parseSchema(text).errors.map((e) => e.message.key)
+const messages = (text: string) => parseSchema(text).errors.map((e) => e.message.code)
 
 describe('features DBML also has', () => {
   const schema = parseSchema(SOURCE)

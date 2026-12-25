@@ -1,4 +1,3 @@
-import { DEFAULT_LOCALE, type Locale } from '../i18n'
 import type { Schema } from '../schema/model'
 import type { Converter, Exporter, ExportResult } from './converter'
 import { DbmlConverter } from './dbml/dbml-converter'
@@ -46,9 +45,9 @@ export const FORMAT_GROUPS: Record<'sql' | 'orm' | 'other', ExportFormat[]> = {
 export const EXPORT_FORMATS = labels<ExportFormat>(Object.values(FORMAT_GROUPS).flat())
 export const isExportFormat = (value: string): value is ExportFormat => Object.hasOwn(EXPORT_FORMATS, value)
 
-export const exportSchema = (schema: Schema, format: ExportFormat, locale: Locale): ExportResult => exporters[format].export(schema, locale)
+export const exportSchema = (schema: Schema, format: ExportFormat): ExportResult => exporters[format].export(schema)
 
-export const importSchema = (source: string, format: SourceFormat, locale: Locale = DEFAULT_LOCALE): Promise<ImportResult> =>
-  converters[format].import(source, locale)
+export const importSchema = (source: string, format: SourceFormat): Promise<ImportResult> =>
+  converters[format].import(source)
 
-export const toSql = (schema: Schema, dialect: Dialect, locale: Locale = DEFAULT_LOCALE) => sql[dialect].toSql(schema, locale)
+export const toSql = (schema: Schema, dialect: Dialect) => sql[dialect].toSql(schema)

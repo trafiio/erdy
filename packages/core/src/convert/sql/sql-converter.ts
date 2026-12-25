@@ -1,4 +1,4 @@
-import { createWarnings, translate, DEFAULT_LOCALE, type Locale, type MessageKey, type Warn } from '../../i18n'
+import { createWarnings, type Message, type Warn } from '../../messages'
 import { isExpression, splitName, unquote } from '../../schema/names'
 import type { Actions, EnumInfo, Ref, Schema } from '../../schema/model'
 import { Converter, type ExportResult } from '../converter'
@@ -25,6 +25,9 @@ export interface IdentityColumn {
   next: number
   where: string
 }
+
+/** Why a foreign key cannot be written; each takes where it is and the database. */
+export type ForeignKeyProblem = 'export.fkCycle' | 'export.fkNoKey' | 'export.fkType'
 
 const TEMPORAL = ['datetime', 'timestamptz', 'time']
 const SIZED = ['varchar', 'char', 'decimal', 'string', 'varbinary', ...TEMPORAL]
@@ -58,13 +61,13 @@ export abstract class SqlConverter extends Converter implements SqlSyntax {
   /** foreign keys are written inside CREATE TABLE, so referenced tables come first */
   protected readonly inlineForeignKeys: boolean = false
 
-  export(schema: Schema, locale: Locale): ExportResult {
-    const { sql, warnings } = this.toSql(schema, locale)
+  export(schema: Schema): ExportResult {
+    const { sql, warnings } = this.toSql(schema)
     return { text: sql, warnings, filename: `erdy-${this.id}.sql` }
   }
 
-  protected read(source: string, locale: Locale): ImportModel {
-    const model = readSql(source, this, locale)
+  protected read(source: string): ImportModel {
+    const model = readSql(source, this)
     this.finishImport(model, source)
     return model
   }
@@ -109,12 +112,12 @@ export abstract class SqlConverter extends Converter implements SqlSyntax {
   }
 
   /** Why the database cannot have this foreign key; null when it can. */
-  protected rejectsForeignKey(_fk: ForeignKey, _tables: Map<string, LoweredTable>, _cycle: boolean): MessageKey | null {
+  protected rejectsForeignKey(_fk: ForeignKey, _tables: Map<string, LoweredTable>, _cycle: boolean): ForeignKeyProblem | null {
     return null
   }
 
   /** Why no script can name the referenced table; null when it can. */
-  protected outOfReach(_fk: ForeignKey): MessageKey | null {
+  protected outOfReach(_fk: ForeignKey): 'export.oracleUnqualified' | null {
     return null
   }
 
@@ -152,10 +155,8 @@ export abstract class SqlConverter extends Converter implements SqlSyntax {
     return `${type.replace(/\(.*\)/, '')}(${this.sizeArgs(args)})`
   }
 
-  /** Comment lines under the title of the script. */
-  protected headerNotes(_locale: Locale, _foreignKeys: number): string[] {
-    return []
-  }
+  /** Something to know about running the script. */
+  protected notes(_warn: Warn, _foreignKeys: number) {}
 
   /** Whether schema.table has to be written as schema_table. */
   protected prefixesSchemas(_fks: ForeignKey[], _warn: Warn): boolean {
@@ -351,8 +352,8 @@ export abstract class SqlConverter extends Converter implements SqlSyntax {
     return false
   }
 
-  toSql(schema: Schema, locale: Locale = DEFAULT_LOCALE): { sql: string; warnings: string[] } {
-    const warnings = createWarnings(locale)
+  toSql(schema: Schema): { sql: string; warnings: Message[] } {
+    const warnings = createWarnings()
     const { warn } = warnings
     const q = (n: string) => this.quote(n)
     const qt = (table: string) => splitName(table).filter(Boolean).map((part) => q(part!)).join('.')
@@ -522,7 +523,8 @@ export abstract class SqlConverter extends Converter implements SqlSyntax {
 
     const { name: projectName = '', note: projectNote = '' } = schema.project ?? {}
     const about = [projectName, ...projectNote.split('\n')].filter(Boolean).map((line) => `-- ${line}`)
-    const header = [`-- ${this.label}`, ...about, ...this.headerNotes(locale, fks.length).map((line) => `-- ${line}`), ...warnings.list().map((w) => `-- ${translate(locale, 'note.prefix', { text: w })}`)].join('\n')
+    this.notes(warn, fks.length)
+    const header = [`-- ${this.label}`, ...about, ].join('\n')
     const sql = [header, schemas.join('\n'), typeDefs.join('\n'), ...creates, indexes.join('\n'), inserts.join('\n\n'), [...grants].join('\n'), alters.join('\n\n'), comments.join('\n')]
       .filter(Boolean).join('\n\n') + '\n'
     return { sql, warnings: warnings.list() }
