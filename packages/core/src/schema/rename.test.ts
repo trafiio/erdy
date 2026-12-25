@@ -68,6 +68,7 @@ describe('renameTable', () => {
     ['products', 'a.b.c', 'rename.invalid'],
     ['products', '_groups', 'rename.invalid'],
     ['products', 'a: b', 'rename.invalid'],
+    ['products', '-x', 'rename.invalid'],
   ])('refuses %s -> %s', (from, to, key) => {
     expect(rename(yaml, from, to)).toBe(key)
   })
@@ -78,5 +79,38 @@ describe('renameTable', () => {
     expect(at('p.id')).toBe('products')
     expect(at('order_products:\n')).toBe('order_products')
     expect(at('id: int pk')).toBeUndefined()
+  })
+})
+
+/** Every way to write a name; each result must read, and renaming back must restore the file. */
+describe('renameTable, any way of writing', () => {
+  const hostile = `User:
+  id: int pk
+order-items:
+  id: int pk
+  _id: int > User.id
+  _owner:
+    type: "int > User.id"
+  quoted: 'int > User.id'
+  flow: {type: "int > User.id", note: n}
+  word: string = 'no > User.id'
+  _refs:
+    - "(id) > User.(id)"
+_groups:
+  g: ["User"]
+  h:
+    tables: [order-items]
+`
+  const links = (text: string) => parseSchema(text).refs.map((r) => `${r.from.table} ${r.to.table}`)
+
+  it.each(['User', 'order-items'])('renames %s and back', (table) => {
+    for (const name of ['plain', 'with space', 'with-hyphen', 'shop.moved']) {
+      const there = rename(hostile, table, name)
+      const schema = parseSchema(there)
+      expect(schema.errors, there).toEqual([])
+      expect(links(there)).toEqual(links(hostile).map((l) => l.split(' ').map((t) => (t === table ? name : t)).join(' ')))
+      expect(schema.groups.flatMap((g) => g.tables)).toContain(name)
+      expect(rename(there, name, table)).toBe(hostile)
+    }
   })
 })

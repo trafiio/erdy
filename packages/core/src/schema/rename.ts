@@ -17,6 +17,8 @@ export interface Mention {
   to: number
   /** the key that declares the table */
   declares?: boolean
+  /** how a new name has to be written here */
+  form: 'whole' | 'ref' | 'escaped-ref'
 }
 
 export interface SourceFile {
@@ -24,7 +26,8 @@ export interface SourceFile {
   text: string
 }
 
-const NAME = '(?:"[^"]+"|[^\\s.<>(),:"\'\\[\\]{}]+)'
+// inside a double-quoted value the quotes of a name are written \"
+const NAME = '(?:\\\\?"[^"\\\\]+\\\\?"|[^\\s.<>(),:"\'\\\\\\[\\]{}]+)'
 const TABLE = `(?:${NAME}\\.)?${NAME}`
 // "> table.column" on a column, "(a) > table.(x)" under _refs
 const COLUMN_REF = new RegExp(`(?<![^\\s'"])(?:<>|>|<|-)[ \\t]*(${TABLE})\\.(?=${NAME}(?=[\\s'",}\\]]|$))`, 'dg')
@@ -32,7 +35,11 @@ const COMPOSITE_REF = new RegExp(`\\)[ \\t]*(?:<>|>|<|-)[ \\t]*(${TABLE})\\.\\(`
 /** a quoted default may look like a relation */
 const DEFAULT_TEXT = /=[ \t]*('(?:[^']|'')*'|"(?:[^"\\]|\\.)*")/g
 const RESERVED = ['_include', '_types', '_partials', '_groups', '_project', '_notes']
-const VALID = /^[\p{L}_][\p{L}\p{N}_]*( [\p{L}\p{N}_]+)*(\.[\p{L}_][\p{L}\p{N}_]*( [\p{L}\p{N}_]+)*)?$/u
+const PART = '[\\p{L}_][\\p{L}\\p{N}_-]*( [\\p{L}\\p{N}_-]+)*'
+/** a table name, or schema.table */
+const VALID = new RegExp(`^${PART}(\\.${PART})?$`, 'u')
+/** the keys of a table that are not columns */
+const TABLE_KEYS = ['_note', '_color', '_alias', '_records', '_indexes', '_refs', '_checks', '_use']
 
 type AnyPair = Pair<any, any>
 const keyOf = (pair: AnyPair): string => String(pair.key?.value ?? pair.key)
@@ -51,7 +58,7 @@ export function mentions(text: string): { mentions: Mention[]; aliases: Map<stri
     if (!isScalar(node) || node.value == null || !node.range) return
     let [from, to] = node.range
     if (/["']/.test(text[from])) [from, to] = [from + 1, to - 1]
-    found.push({ name: String(node.value), from, to, declares })
+    found.push({ name: String(node.value), from, to, declares, form: 'whole' })
   }
   const within = (node: unknown, pattern: RegExp) => {
     if (!isScalar(node) || !node.range) return
@@ -59,7 +66,7 @@ export function mentions(text: string): { mentions: Mention[]; aliases: Map<stri
     const source = text.slice(start, end).replace(DEFAULT_TEXT, (all) => '='.padEnd(all.length))
     for (const match of source.matchAll(pattern)) {
       const [from, to] = match.indices![1]!
-      found.push({ name: stripQuotes(match[1]), from: start + from, to: start + to })
+      found.push({ name: stripQuotes(match[1].replaceAll('\\', '')), from: start + from, to: start + to, form: text[start] === '"' ? 'escaped-ref' : 'ref' })
     }
   }
   const column = (node: unknown) => within(isMap(node) ? valueOf(node, 'type') : node, COLUMN_REF)
@@ -67,7 +74,7 @@ export function mentions(text: string): { mentions: Mention[]; aliases: Map<stri
     for (const { key, value } of pairs(node)) {
       const name = String(key?.value ?? key)
       if (name === '_refs') for (const item of items(value)) within(item, COMPOSITE_REF)
-      else if (!name.startsWith('_')) column(value)
+      else if (!TABLE_KEYS.includes(name)) column(value)
     }
   }
 
@@ -96,6 +103,12 @@ export function tableAt(files: SourceFile[], at: number, offset: number): { tabl
   return table ? { table, from: mention.from, to: mention.to } : null
 }
 
+/** A name with spaces is quoted in a relation, and escaped inside a quoted value. */
+function written(name: string, form: Mention['form']) {
+  if (form === 'whole') return name
+  return form === 'ref' ? quoteName(name) : quoteName(name).replaceAll('"', '\\"')
+}
+
 export type Renamed = { error: Message } | { edits: Edit[][] }
 
 /**
@@ -112,7 +125,7 @@ export function renameTable(files: SourceFile[], from: string, to: string): Rena
   return {
     edits: read.map((r) => r.mentions
       .filter((m) => m.name === from)
-      .map((m) => ({ from: m.from, to: m.to, insert: m.declares ? to : quoteName(to) }))
+      .map((m) => ({ from: m.from, to: m.to, insert: written(to, m.form) }))
       .sort((a, b) => b.from - a.from)),
   }
 }
