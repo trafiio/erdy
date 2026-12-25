@@ -91,7 +91,7 @@ const uniqueColumns = (t: Table) =>
   new Set([...t.columns.filter((c) => c.unique && !c.pk).map((c) => c.name), ...t.indexes.filter(isColumnUnique).map((i) => i.columns[0])])
 
 const indexes = (t: Table) =>
-  new Map(t.indexes.filter((i) => !isColumnUnique(i)).map((i) => [describeIndex(i), i]))
+  new Map(t.indexes.filter((i) => !isColumnUnique(i) || i.name).map((i) => [describeIndex(i), i]))
 
 function describeIndex({ columns, unique, type, name, where }: Index) {
   return [unique && 'unique', `(${columns.join(', ')})`, type && type !== 'btree' && `using ${type}`, name && `named ${name}`, where && `where ${where}`]

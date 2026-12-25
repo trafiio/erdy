@@ -116,13 +116,17 @@ export async function run(argv: string[], io: Io): Promise<number> {
   return deliver(text, warnings)
 }
 
+const FLAGS = ['nullable', 'pk', 'unique']
 const MARKS = { added: '+', removed: '-', changed: '~' } as const
 
 /** "~ column users.email: type int → bigint; nullable no → yes" */
 function describe({ kind, object, name, fields }: Change, t: Translate) {
-  const value = (text: string) => (text === 'yes' || text === 'no' ? t(`cli.diff.${text}`) : text || '∅')
-  const details = fields.map((f) => `${t(`cli.diff.${f.field}`)} ${value(f.from)} → ${value(f.to)}`).join('; ')
-  return `${MARKS[kind]} ${t(`cli.diff.${object}`)} ${name}${details && `: ${details}`}`
+  // only flags are words of ours; a default or a note may well be "no"
+  const value = (field: string, text: string) =>
+    FLAGS.includes(field) && (text === 'yes' || text === 'no') ? t(`cli.diff.${text}`) : text || '∅'
+  const details = fields.map((f) => `${t(`cli.diff.${f.field}`)} ${value(f.field, f.from)} → ${value(f.field, f.to)}`).join('; ')
+  // one line for each change
+  return `${MARKS[kind]} ${t(`cli.diff.${object}`)} ${name}${details && `: ${details}`}`.replace(/\r?\n/g, '\\n')
 }
 
 /** "file:line: message", which editors and CI logs turn into links. */
