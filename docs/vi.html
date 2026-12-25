@@ -312,10 +312,10 @@ const imported = await importSchema('CREATE TABLE a (id int PRIMARY KEY);', 'mys
 
 <h2 id="editor-schema">Gợi ý trong trình soạn của bạn</h2>
 <p>Thêm một trong các comment sau ở đầu file <code>.yml</code> để được gợi ý và kiểm tra cấu trúc khi gõ. VS Code cần extension YAML của Red Hat.</p>
-<pre><code># yaml-language-server: $schema=https://erd.trafi.io.vn/erdy.schema.json
+<pre><code># yaml-language-server: $schema=https://trafiio.github.io/erdy/erdy.schema.json
 </code></pre>
 <p>IDE của JetBrains dùng dạng này:</p>
-<pre><code># $schema: https://erd.trafi.io.vn/erdy.schema.json
+<pre><code># $schema: https://trafiio.github.io/erdy/erdy.schema.json
 </code></pre>
 <p>Schema chỉ kiểm tra cấu trúc file. Nó không biết quan hệ có trỏ tới cột tồn tại hay không; <code>erdy check</code> thì biết.</p>
 

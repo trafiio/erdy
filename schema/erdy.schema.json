@@ -1,8 +1,8 @@
 {
   "$schema": "http://json-schema.org/draft-07/schema#",
-  "$id": "https://erd.trafi.io.vn/erdy.schema.json",
+  "$id": "https://trafiio.github.io/erdy/erdy.schema.json",
   "title": "Erdy diagram",
-  "description": "Each top-level key is a table. Keys starting with _ are settings. Syntax: https://erd.trafi.io.vn/docs/",
+  "description": "Each top-level key is a table. Keys starting with _ are settings. Syntax: https://trafiio.github.io/erdy/",
   "type": ["object", "null"],
   "properties": {
     "_include": {

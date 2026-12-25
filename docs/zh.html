@@ -312,10 +312,10 @@ const imported = await importSchema('CREATE TABLE a (id int PRIMARY KEY);', 'mys
 
 <h2 id="editor-schema">在编辑器中自动补全</h2>
 <p>在 <code>.yml</code> 文件开头加上下面任一注释，输入时即可获得提示和结构检查。VS Code 需要安装 Red Hat 的 YAML 扩展。</p>
-<pre><code># yaml-language-server: $schema=https://erd.trafi.io.vn/erdy.schema.json
+<pre><code># yaml-language-server: $schema=https://trafiio.github.io/erdy/erdy.schema.json
 </code></pre>
 <p>JetBrains IDE 使用这种写法：</p>
-<pre><code># $schema: https://erd.trafi.io.vn/erdy.schema.json
+<pre><code># $schema: https://trafiio.github.io/erdy/erdy.schema.json
 </code></pre>
 <p>Schema 只检查文件结构，无法判断关系指向的列是否存在；<code>erdy check</code> 可以。</p>
 
