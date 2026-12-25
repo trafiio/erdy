@@ -3,9 +3,8 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
-<title>Erdy — Tra cứu cú pháp</title>
+<title>Erdy — Tài liệu</title>
 <link rel="stylesheet" href="./docs.css">
-<script>try { const t = localStorage.getItem('erd.theme'); if (t === 'light' || t === 'dark') document.documentElement.dataset.theme = t } catch {}</script>
 </head>
 <body>
 <div class="page">
@@ -15,7 +14,8 @@
     <a href="./zh.html" lang="zh">中文</a>
     <a href="./vi.html" lang="vi" aria-current="page">Tiếng Việt</a>
   </div>
-  <a href="https://erd.trafi.io.vn/">← Về trình soạn</a>
+  <div class="langs"><a href="https://github.com/trafiio/erdy">GitHub</a><a href="https://www.npmjs.com/package/@erdy/cli">npm</a><a href="https://erd.trafi.io.vn/">Trình soạn web ↗</a></div>
+  <a href="#install">Cài đặt</a>
   <a href="#start">Bắt đầu nhanh</a>
   <a href="#columns">Cột</a>
   <a href="#types">Kiểu dữ liệu</a>
@@ -32,15 +32,24 @@
   <a href="#notes-project">Ghi chú dán và thông tin dự án</a>
   <a href="#orm">Prisma và Drizzle</a>
   <a href="#cli">Dòng lệnh</a>
+  <a href="#library">Thư viện</a>
   <a href="#editor-schema">Gợi ý trong trình soạn của bạn</a>
-  <a href="#reading">Đọc sơ đồ lớn</a>
   <a href="#export">Xuất SQL</a>
   <a href="#dbml">Nhập và DBML</a>
   <a href="#yaml">Lỗi YAML hay gặp</a>
 </nav>
 <main>
-<h1>Cú pháp Erdy</h1>
-<p>Mô tả cơ sở dữ liệu bằng YAML, sơ đồ cập nhật ngay khi bạn gõ. Mỗi khóa ở cấp ngoài cùng là một bảng, mỗi khóa bên trong là một cột.</p>
+<h1>Tài liệu Erdy</h1>
+<p>Erdy mô tả cơ sở dữ liệu bằng YAML. Mỗi khóa ở cấp ngoài cùng là một bảng, mỗi khóa bên trong là một cột. Từ một file, công cụ dòng lệnh và thư viện sinh SQL, DBML và code ORM, còn <a href="https://erd.trafi.io.vn/">trình soạn web</a> vẽ sơ đồ.</p>
+
+<h2 id="install">Cài đặt</h2>
+<p>Công cụ dòng lệnh kiểm tra và xuất file. Cần Node 20 trở lên.</p>
+<pre><code>npm install -g @erdy/cli
+erdy check erdy.yml
+</code></pre>
+<p>Để dùng bộ đọc và bộ chuyển đổi trong code của bạn, thêm thư viện.</p>
+<pre><code>npm install @erdy/core
+</code></pre>
 
 <h2 id="start">Bắt đầu nhanh</h2>
 <pre data-yaml><code>users:
@@ -146,7 +155,7 @@ orders:
     check: seats &gt;= 0
   _checks:
     - ends_at &gt; starts_at</code></pre>
-<p>Biểu thức check được chép nguyên vào SQL, nên hãy dùng tên cột và hàm mà database của bạn hiểu. Rê chuột vào bảng hoặc cột trên sơ đồ để đọc ghi chú và check.</p>
+<p>Biểu thức check được chép nguyên vào SQL, nên hãy dùng tên cột và hàm mà database của bạn hiểu. Ghi chú và check cũng được ghi vào SQL ở những database có chỗ cho chúng.</p>
 
 <h2 id="schemas">Schema</h2>
 <p>Đặt tên schema trước tên bảng. Khi tham chiếu dùng tên đầy đủ.</p>
@@ -218,7 +227,7 @@ order notes:
 <p>PostgreSQL có <code>hash</code>, <code>gin</code>, <code>gist</code>, <code>spgist</code>, <code>brin</code>; MySQL có <code>hash</code>, <code>fulltext</code>, <code>spatial</code>; Oracle có <code>bitmap</code>. Database không có loại đó sẽ viết index thường và báo lại. Xuất SQL Server bỏ index biểu thức.</p>
 
 <h2 id="records">Dữ liệu mẫu</h2>
-<p><code>_records</code> liệt kê các dòng dạng cột và giá trị. Cột không ghi sẽ lấy giá trị mặc định. Xuất SQL tạo câu <code>INSERT</code>, và rê chuột vào tên bảng sẽ thấy năm dòng đầu.</p>
+<p><code>_records</code> liệt kê các dòng dạng cột và giá trị. Cột không ghi sẽ lấy giá trị mặc định. Xuất SQL tạo câu <code>INSERT</code>.</p>
 <pre data-yaml><code>users:
   id: serial pk
   name: string
@@ -229,7 +238,7 @@ order notes:
 </code></pre>
 
 <h2 id="notes-project">Ghi chú dán và thông tin dự án</h2>
-<p><code>_notes</code> đặt ghi chú lên sơ đồ, kéo được tới chỗ bạn muốn. <code>_project</code> đặt tên cho schema, hiện ở góc sơ đồ và đầu file SQL.</p>
+<p><code>_notes</code> đặt ghi chú lên sơ đồ. <code>_project</code> đặt tên cho schema; tên này đứng đầu file xuất ra.</p>
 <pre data-yaml><code>_project:
   name: Shop
   database: PostgreSQL
@@ -245,7 +254,7 @@ users:
 </code></pre>
 
 <h2 id="orm">Prisma và Drizzle</h2>
-<p>Hộp thoại xuất còn sinh code ORM: <code>schema.prisma</code> cho PostgreSQL, MySQL và SQL Server, và <code>schema.ts</code> của Drizzle cho PostgreSQL và MySQL. Chỉ xuất, chưa nhập ngược được.</p>
+<p><code>erdy export</code> và <code>exportSchema</code> còn sinh code ORM: <code>schema.prisma</code> cho PostgreSQL, MySQL và SQL Server, và <code>schema.ts</code> của Drizzle cho PostgreSQL và MySQL. Chỉ xuất, chưa nhập ngược được.</p>
 <ul>
   <li>File Prisma theo định dạng Prisma 7. Prisma 8 đọc được qua <code>prisma7Schema()</code>.</li>
   <li>Cả hai đều có trường quan hệ ở hai phía. Quan hệ nhiều-nhiều thành bảng nối, giống trong SQL.</li>
@@ -255,15 +264,28 @@ users:
 <p>Những gì không chuyển được sẽ được liệt kê ở đầu file. Hãy đọc trước khi chạy migration.</p>
 
 <h2 id="cli">Dòng lệnh</h2>
-<p>Lệnh <code>erdy</code> kiểm tra file schema và xuất ra các định dạng, ví dụ dùng trong CI. Cần Node 20 trở lên.</p>
-<pre><code>npm install -g @erdy/cli
-erdy check erdy.yml
+<p>Lệnh <code>erdy</code> kiểm tra file schema và xuất ra, ví dụ trong CI.</p>
+<pre><code>erdy check erdy.yml
 erdy export erdy.yml --format postgres -o schema.sql
+erdy export erdy.yml -f prisma-postgres -o prisma/schema.prisma
 </code></pre>
-<p>Định dạng: <code>postgres</code>, <code>mysql</code>, <code>mariadb</code>, <code>sqlite</code> (dùng cho cả Turso và Cloudflare D1), <code>duckdb</code>, <code>oracle</code>, <code>mssql</code>, <code>dbml</code>, <code>prisma-postgres</code>, <code>prisma-mysql</code>, <code>prisma-mssql</code>, <code>drizzle-postgres</code>, <code>drizzle-mysql</code>. Mã thoát là 0 khi ổn, 1 khi schema có lỗi (không ghi gì) và 2 khi dùng sai hoặc không đọc được file.</p>
-
+<div class="scroll"><table>
+<tr><th>Tùy chọn</th><th>Ý nghĩa</th></tr>
+<tr><td><code>-f</code>, <code>--format</code></td><td>Định dạng cần ghi</td></tr>
+<tr><td><code>-o</code>, <code>--output</code></td><td>Ghi ra file thay vì màn hình</td></tr>
+<tr><td><code>--lang</code></td><td>Ngôn ngữ thông báo: <code>en</code>, <code>zh</code> hoặc <code>vi</code></td></tr>
+<tr><td><code>-h</code>, <code>-v</code></td><td>Trợ giúp, phiên bản</td></tr>
+</table></div>
+<p>Định dạng: <code>postgres</code>, <code>mysql</code>, <code>mariadb</code>, <code>sqlite</code>, <code>duckdb</code>, <code>oracle</code>, <code>mssql</code>, <code>dbml</code>, <code>prisma-postgres</code>, <code>prisma-mysql</code>, <code>prisma-mssql</code>, <code>drizzle-postgres</code>, <code>drizzle-mysql</code>.</p>
+<p>Mã thoát là 0 khi ổn, 1 khi schema có lỗi (không ghi gì) và 2 khi dùng sai hoặc không đọc được file.</p>
+<p>Trong GitHub Actions:</p>
+<pre><code>- uses: actions/setup-node@v7
+  with:
+    node-version: 22
+- run: npx -y @erdy/cli check erdy.yml
+</code></pre>
 <h3 id="include">Nhiều file</h3>
-<p>Schema lớn có thể tách ra bằng <code>_include</code>. Chỉ công cụ dòng lệnh đọc được; trình soạn trên web thì không.</p>
+<p>Schema lớn có thể tách ra bằng <code>_include</code>. Công cụ dòng lệnh và <code>parseFiles</code> của thư viện đọc được; trình soạn web thì không.</p>
 <pre><code>_project:
   name: Blog
 _include:
@@ -276,6 +298,18 @@ _include:
   <li><code>_project</code> chỉ đọc từ file đầu tiên. Hãy kiểm tra file đó, đừng kiểm tra riêng một module.</li>
 </ul>
 
+<h2 id="library">Thư viện</h2>
+<p><code>@erdy/core</code> gồm bộ đọc và bộ chuyển đổi, không phụ thuộc DOM hay Node. Dữ liệu vào, dữ liệu ra.</p>
+<pre><code>import { exportSchema, importSchema } from '@erdy/core/convert'
+import { parseSchema } from '@erdy/core/schema/parse'
+
+const schema = parseSchema('users:\n  id: serial pk\n')
+const { text, warnings, filename } = exportSchema(schema, 'postgres', 'en')
+
+const imported = await importSchema('CREATE TABLE a (id int PRIMARY KEY);', 'mysql', 'en')
+</code></pre>
+<p>Luôn kiểm tra <code>schema.errors</code> trước khi dùng kết quả. <code>importSchema</code> trả về <code>{ yaml, warnings }</code>. Với nhiều file, <code>parseFiles(entry, read)</code> từ <code>@erdy/core/schema/include</code> nhận một hàm trả về nội dung của đường dẫn, hoặc <code>null</code>. <code>EXPORT_FORMATS</code> liệt kê tên và nhãn các định dạng.</p>
+
 <h2 id="editor-schema">Gợi ý trong trình soạn của bạn</h2>
 <p>Thêm một trong các comment sau ở đầu file <code>.yml</code> để được gợi ý và kiểm tra cấu trúc khi gõ. VS Code cần extension YAML của Red Hat.</p>
 <pre><code># yaml-language-server: $schema=https://erd.trafi.io.vn/erdy.schema.json
@@ -283,23 +317,23 @@ _include:
 <p>IDE của JetBrains dùng dạng này:</p>
 <pre><code># $schema: https://erd.trafi.io.vn/erdy.schema.json
 </code></pre>
-<p>Schema chỉ kiểm tra cấu trúc file. Nó không biết quan hệ có trỏ tới cột tồn tại hay không; trình soạn trên web thì kiểm tra được.</p>
-
-<h2 id="reading">Đọc sơ đồ lớn</h2>
-<p><strong>Tập trung</strong>, trên thanh công cụ dưới sơ đồ, làm mờ mọi thứ không phải bảng đang chọn hoặc bảng nối trực tiếp với nó. Bấm vào chỗ trống để bỏ chọn.</p>
-<p><strong>Nhóm</strong> xuất hiện khi file có <code>_groups</code>, dùng để ẩn hiện từng nhóm. Ảnh tải về chỉ gồm phần đang hiện; SQL và DBML luôn đầy đủ.</p>
+<p>Schema chỉ kiểm tra cấu trúc file. Nó không biết quan hệ có trỏ tới cột tồn tại hay không; <code>erdy check</code> thì biết.</p>
 
 <h2 id="export">Xuất SQL</h2>
-<p><strong>Xuất → SQL / DBML</strong> sinh script tạo mới cơ sở dữ liệu cho PostgreSQL, MySQL 8.0.16 trở lên, MariaDB, SQLite, DuckDB, Oracle 12c trở lên và SQL Server. Các lưu ý nằm dưới dạng comment ở đầu script.</p>
+<p>SQL tạo một cơ sở dữ liệu mới. Các lưu ý nằm dưới dạng comment ở đầu script.</p>
 <div class="scroll"><table>
-<tr><th></th><th>Giới hạn</th></tr>
-<tr><td>Oracle</td><td>Không có <code>ON UPDATE</code> và <code>set-default</code>. Schema là một user, hãy tạo trước.</td></tr>
-<tr><td>MySQL</td><td>Không có <code>set-default</code>. Schema là một database.</td></tr>
-<tr><td>SQL Server</td><td><code>restrict</code> thành <code>NO ACTION</code>. SQL Server từ chối cascade tạo thành vòng hoặc tới một bảng bằng hai đường, nên bản xuất bỏ hành động ở khóa đó và ghi lưu ý.</td></tr>
+<tr><th>Database</th><th>Phiên bản</th><th>Giới hạn</th></tr>
+<tr><td>PostgreSQL</td><td>—</td><td>—</td></tr>
+<tr><td>MySQL</td><td>8.0.16 trở lên</td><td>Không có <code>set-default</code>. Schema là một database. Index trên cột JSON và cột mảng bị bỏ. Index trên cột <code>text</code>, <code>blob</code> vẫn được ghi nhưng MySQL từ chối.</td></tr>
+<tr><td>MariaDB</td><td>—</td><td>Như MySQL, nhưng bỏ index theo biểu thức và đánh index được trên cột JSON. Schema trở thành một phần của tên bảng.</td></tr>
+<tr><td>SQLite</td><td>—</td><td>Dùng được cho Turso và Cloudflare D1. Kiểu được lưu lỏng. Chỉ khóa chính là một cột số nguyên mới tự tăng. Schema trở thành một phần của tên bảng.</td></tr>
+<tr><td>DuckDB</td><td>—</td><td>Không có hành động cascade hay set, không có khóa ngoại tạo thành vòng. Schema trở thành một phần của tên bảng.</td></tr>
+<tr><td>Oracle</td><td>12c trở lên</td><td>Không có <code>ON UPDATE</code> và <code>set-default</code>. Schema là một user, hãy tạo trước.</td></tr>
+<tr><td>SQL Server</td><td>—</td><td><code>restrict</code> thành <code>NO ACTION</code>. Không nhận cascade tạo thành vòng hoặc tới một bảng theo hai đường, nên bản xuất bỏ hành động của khóa đó. Index theo biểu thức bị bỏ.</td></tr>
 </table></div>
 
 <h2 id="dbml">Nhập và DBML</h2>
-<p><strong>Nhập</strong> chuyển DBML hoặc script <code>CREATE TABLE</code> của PostgreSQL, MySQL, MariaDB, SQLite, DuckDB, SQL Server, Oracle sang YAML. Nội dung trong khung soạn bị thay thế; nhấn Ctrl+Z để lấy lại. Hãy xem lại kết quả, nhất là kiểu và giá trị mặc định. Chọn DBML trong hộp thoại xuất để chuyển chiều ngược lại.</p>
+<p><code>importSchema</code> chuyển DBML hoặc script <code>CREATE TABLE</code> của PostgreSQL, MySQL, MariaDB, SQLite, DuckDB, SQL Server, Oracle sang YAML của Erdy. Hãy xem lại kết quả, nhất là kiểu và giá trị mặc định. Xuất định dạng <code>dbml</code> để chuyển chiều ngược lại.</p>
 <p>Không được giữ lại: import nhiều file. Nhập từ SQL còn bỏ qua dữ liệu mẫu và index biểu thức. Khối dùng lại và tên tắt được khai triển. Cột DBML mặc định cho phép null, nên cột nhập vào có <code>?</code> khi cần.</p>
 
 <h2 id="yaml">Lỗi YAML hay gặp</h2>

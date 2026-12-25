@@ -3,9 +3,8 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
-<title>Erdy — 语法参考</title>
+<title>Erdy — 文档</title>
 <link rel="stylesheet" href="./docs.css">
-<script>try { const t = localStorage.getItem('erd.theme'); if (t === 'light' || t === 'dark') document.documentElement.dataset.theme = t } catch {}</script>
 </head>
 <body>
 <div class="page">
@@ -15,7 +14,8 @@
     <a href="./zh.html" lang="zh" aria-current="page">中文</a>
     <a href="./vi.html" lang="vi">Tiếng Việt</a>
   </div>
-  <a href="https://erd.trafi.io.vn/">← 返回编辑器</a>
+  <div class="langs"><a href="https://github.com/trafiio/erdy">GitHub</a><a href="https://www.npmjs.com/package/@erdy/cli">npm</a><a href="https://erd.trafi.io.vn/">网页编辑器 ↗</a></div>
+  <a href="#install">安装</a>
   <a href="#start">快速开始</a>
   <a href="#columns">列</a>
   <a href="#types">数据类型</a>
@@ -32,15 +32,24 @@
   <a href="#notes-project">便签和项目信息</a>
   <a href="#orm">Prisma 与 Drizzle</a>
   <a href="#cli">命令行</a>
+  <a href="#library">库</a>
   <a href="#editor-schema">在编辑器中自动补全</a>
-  <a href="#reading">查看大型图表</a>
   <a href="#export">SQL 导出</a>
   <a href="#dbml">导入与 DBML</a>
   <a href="#yaml">YAML 常见问题</a>
 </nav>
 <main>
-<h1>Erdy 语法</h1>
-<p>用 YAML 描述数据库，图表会随输入实时更新。顶层的每个键是一张表，表内的每个键是一列。</p>
+<h1>Erdy 文档</h1>
+<p>Erdy 用 YAML 描述数据库。顶层的每个键是一张表，表内的每个键是一列。命令行工具和库可以从同一个文件生成 SQL、DBML 和 ORM 代码，<a href="https://erd.trafi.io.vn/">网页编辑器</a>则绘制图表。</p>
+
+<h2 id="install">安装</h2>
+<p>命令行工具用于检查和导出文件，需要 Node 20 或更高版本。</p>
+<pre><code>npm install -g @erdy/cli
+erdy check erdy.yml
+</code></pre>
+<p>要在自己的代码中使用解析器和转换器，请添加这个库。</p>
+<pre><code>npm install @erdy/core
+</code></pre>
 
 <h2 id="start">快速开始</h2>
 <pre data-yaml><code>users:
@@ -146,7 +155,7 @@ orders:
     check: seats &gt;= 0
   _checks:
     - ends_at &gt; starts_at</code></pre>
-<p>检查表达式会原样写入 SQL，请使用目标数据库支持的列名和函数。在图表中将鼠标悬停在表或列上即可查看备注和检查约束。</p>
+<p>检查表达式会原样写入 SQL，请使用目标数据库支持的列名和函数。 备注和检查约束也会写入 SQL（如果数据库支持）。</p>
 
 <h2 id="schemas">Schema</h2>
 <p>在表名前加 schema 前缀。引用时使用完整名称。</p>
@@ -218,7 +227,7 @@ order notes:
 <p>PostgreSQL 支持 <code>hash</code>、<code>gin</code>、<code>gist</code>、<code>spgist</code>、<code>brin</code>；MySQL 支持 <code>hash</code>、<code>fulltext</code>、<code>spatial</code>；Oracle 支持 <code>bitmap</code>。不支持该类型的数据库会写成普通索引并给出提示。导出 SQL Server 时省略表达式索引。</p>
 
 <h2 id="records">示例数据</h2>
-<p><code>_records</code> 按“列: 值”列出数据行。未写的列使用默认值。导出 SQL 时生成 <code>INSERT</code> 语句，把鼠标悬停在表名上可查看前五行。</p>
+<p><code>_records</code> 按“列: 值”列出数据行。未写的列使用默认值。导出 SQL 时生成 <code>INSERT</code> 语句。</p>
 <pre data-yaml><code>users:
   id: serial pk
   name: string
@@ -229,7 +238,7 @@ order notes:
 </code></pre>
 
 <h2 id="notes-project">便签和项目信息</h2>
-<p><code>_notes</code> 在图上放置便签，可以拖到任意位置。<code>_project</code> 为结构命名，显示在图的角落和 SQL 文件开头。</p>
+<p><code>_notes</code> 在图上放置便签。<code>_project</code> 为结构命名，名称写在导出文件开头。</p>
 <pre data-yaml><code>_project:
   name: Shop
   database: PostgreSQL
@@ -245,7 +254,7 @@ users:
 </code></pre>
 
 <h2 id="orm">Prisma 与 Drizzle</h2>
-<p>导出窗口还能生成 ORM 代码：面向 PostgreSQL、MySQL 和 SQL Server 的 <code>schema.prisma</code>，以及面向 PostgreSQL 和 MySQL 的 Drizzle <code>schema.ts</code>。仅支持导出，不能导入。</p>
+<p><code>erdy export</code> 和 <code>exportSchema</code> 还能生成 ORM 代码：面向 PostgreSQL、MySQL 和 SQL Server 的 <code>schema.prisma</code>，以及面向 PostgreSQL 和 MySQL 的 Drizzle <code>schema.ts</code>。仅支持导出，不能导入。</p>
 <ul>
   <li>Prisma 文件采用 Prisma 7 格式，Prisma 8 可通过 <code>prisma7Schema()</code> 读取。</li>
   <li>两者都在关系两端生成字段。多对多关系会生成中间表，与 SQL 导出一致。</li>
@@ -255,15 +264,28 @@ users:
 <p>无法保留的内容会列在文件开头，运行迁移前请先阅读。</p>
 
 <h2 id="cli">命令行</h2>
-<p><code>erdy</code> 命令用于检查结构文件并导出，例如在 CI 中使用。需要 Node 20 或更高版本。</p>
-<pre><code>npm install -g @erdy/cli
-erdy check erdy.yml
+<p><code>erdy</code> 命令检查结构文件并导出，例如在 CI 中使用。</p>
+<pre><code>erdy check erdy.yml
 erdy export erdy.yml --format postgres -o schema.sql
+erdy export erdy.yml -f prisma-postgres -o prisma/schema.prisma
 </code></pre>
-<p>格式：<code>postgres</code>、<code>mysql</code>、<code>mariadb</code>、<code>sqlite</code>（也适用于 Turso 和 Cloudflare D1）、<code>duckdb</code>、<code>oracle</code>、<code>mssql</code>、<code>dbml</code>、<code>prisma-postgres</code>、<code>prisma-mysql</code>、<code>prisma-mssql</code>、<code>drizzle-postgres</code>、<code>drizzle-mysql</code>。退出码：0 表示正常，1 表示结构有错误（不写入任何内容），2 表示用法错误或文件无法读取。</p>
-
+<div class="scroll"><table>
+<tr><th>选项</th><th>含义</th></tr>
+<tr><td><code>-f</code>, <code>--format</code></td><td>输出格式</td></tr>
+<tr><td><code>-o</code>, <code>--output</code></td><td>写入文件而不是屏幕</td></tr>
+<tr><td><code>--lang</code></td><td>消息语言：<code>en</code>、<code>zh</code> 或 <code>vi</code></td></tr>
+<tr><td><code>-h</code>, <code>-v</code></td><td>帮助、版本</td></tr>
+</table></div>
+<p>格式: <code>postgres</code>, <code>mysql</code>, <code>mariadb</code>, <code>sqlite</code>, <code>duckdb</code>, <code>oracle</code>, <code>mssql</code>, <code>dbml</code>, <code>prisma-postgres</code>, <code>prisma-mysql</code>, <code>prisma-mssql</code>, <code>drizzle-postgres</code>, <code>drizzle-mysql</code>.</p>
+<p>退出码：0 表示正常，1 表示结构有错误（不写入任何内容），2 表示用法错误或文件无法读取。</p>
+<p>在 GitHub Actions 中：</p>
+<pre><code>- uses: actions/setup-node@v7
+  with:
+    node-version: 22
+- run: npx -y @erdy/cli check erdy.yml
+</code></pre>
 <h3 id="include">多个文件</h3>
-<p>大型结构可以用 <code>_include</code> 拆分。只有命令行工具支持，网页编辑器不支持。</p>
+<p>大型结构可以用 <code>_include</code> 拆分。命令行工具和库中的 <code>parseFiles</code> 支持，网页编辑器不支持。</p>
 <pre><code>_project:
   name: Blog
 _include:
@@ -276,6 +298,18 @@ _include:
   <li><code>_project</code> 只从第一个文件读取。请检查该文件，而不是单独检查某个模块。</li>
 </ul>
 
+<h2 id="library">库</h2>
+<p><code>@erdy/core</code> 包含解析器和转换器，不依赖 DOM 或 Node。输入数据，输出数据。</p>
+<pre><code>import { exportSchema, importSchema } from '@erdy/core/convert'
+import { parseSchema } from '@erdy/core/schema/parse'
+
+const schema = parseSchema('users:\n  id: serial pk\n')
+const { text, warnings, filename } = exportSchema(schema, 'postgres', 'en')
+
+const imported = await importSchema('CREATE TABLE a (id int PRIMARY KEY);', 'mysql', 'en')
+</code></pre>
+<p>使用结果前请先检查 <code>schema.errors</code>。<code>importSchema</code> 返回 <code>{ yaml, warnings }</code>。处理多个文件时，<code>@erdy/core/schema/include</code> 中的 <code>parseFiles(entry, read)</code> 接收一个返回路径内容或 <code>null</code> 的函数。<code>EXPORT_FORMATS</code> 列出格式名称和标签。</p>
+
 <h2 id="editor-schema">在编辑器中自动补全</h2>
 <p>在 <code>.yml</code> 文件开头加上下面任一注释，输入时即可获得提示和结构检查。VS Code 需要安装 Red Hat 的 YAML 扩展。</p>
 <pre><code># yaml-language-server: $schema=https://erd.trafi.io.vn/erdy.schema.json
@@ -283,23 +317,23 @@ _include:
 <p>JetBrains IDE 使用这种写法：</p>
 <pre><code># $schema: https://erd.trafi.io.vn/erdy.schema.json
 </code></pre>
-<p>Schema 只检查文件结构，无法判断关系指向的列是否存在；网页编辑器可以。</p>
-
-<h2 id="reading">查看大型图表</h2>
-<p>图表下方工具栏中的<strong>聚焦</strong>会淡化与所选表没有直接关系的内容。点击空白处取消选择。</p>
-<p>文件包含 <code>_groups</code> 时会出现<strong>分组</strong>按钮，可显示或隐藏各个分组。下载的图片只包含可见部分；SQL 和 DBML 始终包含全部内容。</p>
+<p>Schema 只检查文件结构，无法判断关系指向的列是否存在；<code>erdy check</code> 可以。</p>
 
 <h2 id="export">SQL 导出</h2>
-<p><strong>导出 → SQL / DBML</strong> 生成建库脚本，支持 PostgreSQL、MySQL 8.0.16 及以上、MariaDB、SQLite、DuckDB、Oracle 12c 及以上和 SQL Server。提示信息以注释形式写在脚本开头。</p>
+<p>生成的 SQL 用于创建新数据库。提示信息以注释形式写在脚本开头。</p>
 <div class="scroll"><table>
-<tr><th></th><th>限制</th></tr>
-<tr><td>Oracle</td><td>不支持 <code>ON UPDATE</code> 和 <code>set-default</code>。schema 即用户，需先创建。</td></tr>
-<tr><td>MySQL</td><td>不支持 <code>set-default</code>。schema 即数据库。</td></tr>
-<tr><td>SQL Server</td><td><code>restrict</code> 会变为 <code>NO ACTION</code>。它不允许级联形成环路或经两条路径到达同一张表，导出时会去掉相应外键上的动作并给出提示。</td></tr>
+<tr><th>数据库</th><th>版本</th><th>限制</th></tr>
+<tr><td>PostgreSQL</td><td>—</td><td>—</td></tr>
+<tr><td>MySQL</td><td>8.0.16 及以上</td><td>不支持 <code>set-default</code>。schema 即数据库。JSON 和数组列上的索引会被省略。<code>text</code>、<code>blob</code> 列上的索引仍会写入，但 MySQL 会拒绝。</td></tr>
+<tr><td>MariaDB</td><td>—</td><td>与 MySQL 相同，但省略表达式索引，JSON 列可以建索引。schema 会并入表名。</td></tr>
+<tr><td>SQLite</td><td>—</td><td>也适用于 Turso 和 Cloudflare D1。类型存储较宽松。只有单列整数主键能自增。schema 会并入表名。</td></tr>
+<tr><td>DuckDB</td><td>—</td><td>不支持级联或置值动作，也不支持成环的外键。schema 会并入表名。</td></tr>
+<tr><td>Oracle</td><td>12c 及以上</td><td>不支持 <code>ON UPDATE</code> 和 <code>set-default</code>。schema 即用户，需先创建。</td></tr>
+<tr><td>SQL Server</td><td>—</td><td><code>restrict</code> 变为 <code>NO ACTION</code>。不接受成环或经两条路径到达同一张表的级联，导出时会去掉该键的动作。表达式索引会被省略。</td></tr>
 </table></div>
 
 <h2 id="dbml">导入与 DBML</h2>
-<p><strong>导入</strong>可将 DBML，或 PostgreSQL、MySQL、MariaDB、SQLite、DuckDB、SQL Server、Oracle 的 <code>CREATE TABLE</code> 脚本转换为 YAML。它会替换编辑器中的内容，按 Ctrl+Z 可恢复。请检查结果，尤其是类型和默认值。在导出对话框中选择 DBML 可反向转换。</p>
+<p><code>importSchema</code> 将 DBML，或 PostgreSQL、MySQL、MariaDB、SQLite、DuckDB、SQL Server、Oracle 的 <code>CREATE TABLE</code> 脚本转换为 Erdy YAML。请检查结果，尤其是类型和默认值。导出 <code>dbml</code> 可反向转换。</p>
 <p>不会带过来的内容：多文件导入。导入 SQL 时还会忽略示例数据和表达式索引。复用块和类型别名会被展开。DBML 的列默认可为空，因此导入的列会按需加上 <code>?</code>。</p>
 
 <h2 id="yaml">YAML 常见问题</h2>

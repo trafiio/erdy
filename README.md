@@ -23,7 +23,7 @@ repository.
 | [`packages/core`](packages/core) | `@erdy/core`: parser and converters |
 | [`packages/cli`](packages/cli) | `@erdy/cli`: the `erdy` command |
 | [`schema/erdy.schema.json`](schema/erdy.schema.json) | JSON Schema for editor autocomplete |
-| [`docs`](docs) | syntax reference, also [online](https://erd.trafi.io.vn/docs/) |
+| [`docs`](docs) | syntax reference, also [online](https://trafiio.github.io/erdy/) |
 
 ## Command line
 

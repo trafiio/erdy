@@ -1,7 +1,7 @@
 # @erdy/core
 
 The Erdy schema syntax: the YAML parser and the converters to and from SQL,
-DBML, Prisma and Drizzle. Data in, data out, with no dependency on the DOM or
+DBML, Prisma and Drizzle ([documentation](https://trafiio.github.io/erdy/)). Data in, data out, with no dependency on the DOM or
 Node.
 
 ```bash

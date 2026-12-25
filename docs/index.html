@@ -3,9 +3,8 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
-<title>Erdy — Syntax reference</title>
+<title>Erdy — Documentation</title>
 <link rel="stylesheet" href="./docs.css">
-<script>try { const t = localStorage.getItem('erd.theme'); if (t === 'light' || t === 'dark') document.documentElement.dataset.theme = t } catch {}</script>
 </head>
 <body>
 <div class="page">
@@ -15,7 +14,8 @@
     <a href="./zh.html" lang="zh">中文</a>
     <a href="./vi.html" lang="vi">Tiếng Việt</a>
   </div>
-  <a href="https://erd.trafi.io.vn/">← Back to the editor</a>
+  <div class="langs"><a href="https://github.com/trafiio/erdy">GitHub</a><a href="https://www.npmjs.com/package/@erdy/cli">npm</a><a href="https://erd.trafi.io.vn/">Web editor ↗</a></div>
+  <a href="#install">Install</a>
   <a href="#start">Quick start</a>
   <a href="#columns">Columns</a>
   <a href="#types">Data types</a>
@@ -32,15 +32,24 @@
   <a href="#notes-project">Sticky notes and project</a>
   <a href="#orm">Prisma and Drizzle</a>
   <a href="#cli">Command line</a>
+  <a href="#library">Library</a>
   <a href="#editor-schema">Autocomplete in your editor</a>
-  <a href="#reading">Reading large diagrams</a>
   <a href="#export">SQL export</a>
   <a href="#dbml">Import and DBML</a>
   <a href="#yaml">YAML pitfalls</a>
 </nav>
 <main>
-<h1>Erdy syntax</h1>
-<p>Describe your database in YAML and the diagram updates as you type. Each top-level key is a table, and each key inside it is a column.</p>
+<h1>Erdy documentation</h1>
+<p>Erdy describes a database in YAML. Each top-level key is a table, and each key inside it is a column. From one file the command line and the library write SQL, DBML and ORM code, and the <a href="https://erd.trafi.io.vn/">web editor</a> draws the diagram.</p>
+
+<h2 id="install">Install</h2>
+<p>The command line checks and exports files. It needs Node 20 or later.</p>
+<pre><code>npm install -g @erdy/cli
+erdy check erdy.yml
+</code></pre>
+<p>To use the parser and converters in your own code, add the library.</p>
+<pre><code>npm install @erdy/core
+</code></pre>
 
 <h2 id="start">Quick start</h2>
 <pre data-yaml><code>users:
@@ -146,7 +155,7 @@ orders:
     check: seats &gt;= 0
   _checks:
     - ends_at &gt; starts_at</code></pre>
-<p>Check expressions are copied into the SQL as written, so use column names and functions your database understands. Hover a table or column in the diagram to read notes and checks.</p>
+<p>Check expressions are copied into the SQL as written, so use column names and functions your database understands. Notes and checks are also written to the SQL where the database has a place for them.</p>
 
 <h2 id="schemas">Schemas</h2>
 <p>Prefix the table name with a schema. References use the full name.</p>
@@ -218,7 +227,7 @@ order notes:
 <p>PostgreSQL has <code>hash</code>, <code>gin</code>, <code>gist</code>, <code>spgist</code> and <code>brin</code>; MySQL <code>hash</code>, <code>fulltext</code> and <code>spatial</code>; Oracle <code>bitmap</code>. A database without the type writes a normal index and says so. SQL Server export leaves out expression indexes.</p>
 
 <h2 id="records">Sample data</h2>
-<p><code>_records</code> lists rows as column and value pairs. Columns left out take their default. SQL export writes them as <code>INSERT</code> statements, and hovering the table name shows the first five.</p>
+<p><code>_records</code> lists rows as column and value pairs. Columns left out take their default. SQL export writes them as <code>INSERT</code> statements.</p>
 <pre data-yaml><code>users:
   id: serial pk
   name: string
@@ -229,7 +238,7 @@ order notes:
 </code></pre>
 
 <h2 id="notes-project">Sticky notes and project</h2>
-<p><code>_notes</code> puts notes on the diagram; drag them where you like. <code>_project</code> names the schema, shown in the corner of the diagram and at the top of the SQL.</p>
+<p><code>_notes</code> puts sticky notes on the diagram. <code>_project</code> names the schema; the name heads the exported files.</p>
 <pre data-yaml><code>_project:
   name: Shop
   database: PostgreSQL
@@ -245,7 +254,7 @@ users:
 </code></pre>
 
 <h2 id="orm">Prisma and Drizzle</h2>
-<p>The export dialog also writes ORM code: <code>schema.prisma</code> for PostgreSQL, MySQL and SQL Server, and a Drizzle <code>schema.ts</code> for PostgreSQL and MySQL. Export only; ORM files cannot be imported.</p>
+<p><code>erdy export</code> and <code>exportSchema</code> also write ORM code: <code>schema.prisma</code> for PostgreSQL, MySQL and SQL Server, and a Drizzle <code>schema.ts</code> for PostgreSQL and MySQL. Export only; ORM files cannot be imported.</p>
 <ul>
   <li>The Prisma file uses the Prisma 7 format. Prisma 8 can read it with <code>prisma7Schema()</code>.</li>
   <li>Both get relation fields on each side. A many-to-many relation becomes a junction table, as in the SQL.</li>
@@ -255,15 +264,28 @@ users:
 <p>Whatever could not be carried over is listed at the top of the file. Read those notes before running a migration.</p>
 
 <h2 id="cli">Command line</h2>
-<p>The <code>erdy</code> command checks schema files and exports them, for example in CI. It needs Node 20 or later.</p>
-<pre><code>npm install -g @erdy/cli
-erdy check erdy.yml
+<p>The <code>erdy</code> command checks schema files and exports them, for example in CI.</p>
+<pre><code>erdy check erdy.yml
 erdy export erdy.yml --format postgres -o schema.sql
+erdy export erdy.yml -f prisma-postgres -o prisma/schema.prisma
 </code></pre>
-<p>Formats: <code>postgres</code>, <code>mysql</code>, <code>mariadb</code>, <code>sqlite</code> (also Turso and Cloudflare D1), <code>duckdb</code>, <code>oracle</code>, <code>mssql</code>, <code>dbml</code>, <code>prisma-postgres</code>, <code>prisma-mysql</code>, <code>prisma-mssql</code>, <code>drizzle-postgres</code>, <code>drizzle-mysql</code>. The exit code is 0 when all is well, 1 when the schema has errors (nothing is written) and 2 for wrong usage or an unreadable file.</p>
-
+<div class="scroll"><table>
+<tr><th>Option</th><th>Meaning</th></tr>
+<tr><td><code>-f</code>, <code>--format</code></td><td>What to write</td></tr>
+<tr><td><code>-o</code>, <code>--output</code></td><td>Write to a file instead of the screen</td></tr>
+<tr><td><code>--lang</code></td><td>Language of messages: <code>en</code>, <code>zh</code> or <code>vi</code></td></tr>
+<tr><td><code>-h</code>, <code>-v</code></td><td>Help, version</td></tr>
+</table></div>
+<p>Formats: <code>postgres</code>, <code>mysql</code>, <code>mariadb</code>, <code>sqlite</code>, <code>duckdb</code>, <code>oracle</code>, <code>mssql</code>, <code>dbml</code>, <code>prisma-postgres</code>, <code>prisma-mysql</code>, <code>prisma-mssql</code>, <code>drizzle-postgres</code>, <code>drizzle-mysql</code>.</p>
+<p>The exit code is 0 when all is well, 1 when the schema has errors (nothing is written) and 2 for wrong usage or an unreadable file.</p>
+<p>In GitHub Actions:</p>
+<pre><code>- uses: actions/setup-node@v7
+  with:
+    node-version: 22
+- run: npx -y @erdy/cli check erdy.yml
+</code></pre>
 <h3 id="include">Several files</h3>
-<p>A large schema can be split with <code>_include</code>. Only the command line reads it; the web editor does not.</p>
+<p>A large schema can be split with <code>_include</code>. The command line and <code>parseFiles</code> in the library read it; the web editor does not.</p>
 <pre><code>_project:
   name: Blog
 _include:
@@ -276,6 +298,18 @@ _include:
   <li><code>_project</code> is read from the first file only. Check that file, not a module on its own.</li>
 </ul>
 
+<h2 id="library">Library</h2>
+<p><code>@erdy/core</code> is the parser and converters, with no dependency on the DOM or Node. Data goes in and data comes out.</p>
+<pre><code>import { exportSchema, importSchema } from '@erdy/core/convert'
+import { parseSchema } from '@erdy/core/schema/parse'
+
+const schema = parseSchema('users:\n  id: serial pk\n')
+const { text, warnings, filename } = exportSchema(schema, 'postgres', 'en')
+
+const imported = await importSchema('CREATE TABLE a (id int PRIMARY KEY);', 'mysql', 'en')
+</code></pre>
+<p>Always check <code>schema.errors</code> before using the result. <code>importSchema</code> returns <code>{ yaml, warnings }</code>. For several files, <code>parseFiles(entry, read)</code> from <code>@erdy/core/schema/include</code> takes a function that returns the text of a path, or <code>null</code>. <code>EXPORT_FORMATS</code> lists the format names and labels.</p>
+
 <h2 id="editor-schema">Autocomplete in your editor</h2>
 <p>Put one of these comments at the top of a <code>.yml</code> file to get suggestions and structure checks while typing. VS Code needs the YAML extension by Red Hat.</p>
 <pre><code># yaml-language-server: $schema=https://erd.trafi.io.vn/erdy.schema.json
@@ -283,23 +317,23 @@ _include:
 <p>JetBrains IDEs use this form:</p>
 <pre><code># $schema: https://erd.trafi.io.vn/erdy.schema.json
 </code></pre>
-<p>The schema checks the shape of the file. It cannot tell whether a relation points at a column that exists; the web editor does.</p>
-
-<h2 id="reading">Reading large diagrams</h2>
-<p><strong>Focus</strong>, in the toolbar below the diagram, dims everything that is not the selected table or one relation away from it. Click empty space to clear the selection.</p>
-<p><strong>Groups</strong> appears when the file has <code>_groups</code> and shows or hides each group. Image downloads contain what is visible; SQL and DBML always contain everything.</p>
+<p>The schema checks the shape of the file. It cannot tell whether a relation points at a column that exists; <code>erdy check</code> does.</p>
 
 <h2 id="export">SQL export</h2>
-<p><strong>Export → SQL / DBML</strong> generates scripts that create a new database for PostgreSQL, MySQL 8.0.16 or later, MariaDB, SQLite, DuckDB, Oracle 12c or later, and SQL Server. Warnings appear as comments at the top of the script.</p>
+<p>The SQL creates a new database. Warnings appear as comments at the top of the script.</p>
 <div class="scroll"><table>
-<tr><th></th><th>Limits</th></tr>
-<tr><td>Oracle</td><td>No <code>ON UPDATE</code> and no <code>set-default</code>. A schema is a user, so create it first.</td></tr>
-<tr><td>MySQL</td><td>No <code>set-default</code>. A schema is a database.</td></tr>
-<tr><td>SQL Server</td><td><code>restrict</code> becomes <code>NO ACTION</code>. It rejects cascades that form a cycle or reach a table by two paths, so the export drops the action from such a key and says so in a warning.</td></tr>
+<tr><th>Database</th><th>Version</th><th>Limits</th></tr>
+<tr><td>PostgreSQL</td><td>—</td><td>—</td></tr>
+<tr><td>MySQL</td><td>8.0.16 or later</td><td>No <code>set-default</code>. A schema is a database. Indexes on JSON and array columns are left out. Indexes on <code>text</code> and <code>blob</code> columns are written but MySQL refuses them.</td></tr>
+<tr><td>MariaDB</td><td>—</td><td>As MySQL, but expression indexes are left out and JSON columns can be indexed. A schema becomes part of the table name.</td></tr>
+<tr><td>SQLite</td><td>—</td><td>Also for Turso and Cloudflare D1. Types are stored loosely. Only a single integer primary key auto-increments. A schema becomes part of the table name.</td></tr>
+<tr><td>DuckDB</td><td>—</td><td>No cascading or set actions, and no foreign keys that form a circle. A schema becomes part of the table name.</td></tr>
+<tr><td>Oracle</td><td>12c or later</td><td>No <code>ON UPDATE</code> and no <code>set-default</code>. A schema is a user, so create it first.</td></tr>
+<tr><td>SQL Server</td><td>—</td><td><code>restrict</code> becomes <code>NO ACTION</code>. It rejects cascades that form a cycle or reach a table by two paths, so the export drops the action from such a key. Expression indexes are left out.</td></tr>
 </table></div>
 
 <h2 id="dbml">Import and DBML</h2>
-<p><strong>Import</strong> converts DBML or <code>CREATE TABLE</code> scripts from PostgreSQL, MySQL, MariaDB, SQLite, DuckDB, SQL Server or Oracle. It replaces the editor content; press Ctrl+Z to get it back. Review the result, especially types and defaults. Choose DBML in the export dialog to go the other way.</p>
+<p><code>importSchema</code> converts DBML or <code>CREATE TABLE</code> scripts from PostgreSQL, MySQL, MariaDB, SQLite, DuckDB, SQL Server or Oracle into Erdy YAML. Review the result, especially types and defaults. Export with <code>dbml</code> to go the other way.</p>
 <p>Not carried over: multi-file imports. SQL import also skips sample rows and expression indexes. Partials and type aliases are expanded. DBML columns are nullable unless marked, so imported columns get a <code>?</code> where needed.</p>
 
 <h2 id="yaml">YAML pitfalls</h2>
