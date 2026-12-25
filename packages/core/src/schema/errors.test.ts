@@ -12,7 +12,7 @@ describe('parser errors', () => {
     ['a:\n  x: int\n  x: int', 3, 'parse.yaml'],
     ['{', 1, 'parse.yaml'],
   ])('%j', (text, at, key) => {
-    expect(parseSchema(text).errors.map((e) => [e.line, e.message.key])).toEqual([[at, key]])
+    expect(parseSchema(text).errors.map((e) => [e.line, e.message.code])).toEqual([[at, key]])
   })
 
   it('keeps the tables that are right', () => {

@@ -1,3 +1,5 @@
+import { isSerial, plainInteger } from '../sql/sql-types'
+import type { Warn } from '../../messages'
 import { isExpression, splitName, unquote } from '../../schema/names'
 import type { Column, Schema, Table } from '../../schema/model'
 
@@ -33,14 +35,14 @@ function dbmlDefault(c: Column) {
   return `\`${value}\``
 }
 
-export function toDbml(schema: Schema): string {
+export function toDbml(schema: Schema, warn: Warn = () => {}): string {
   const enums = new Map<string, string[]>()
   const tables = schema.tables.map((t) => {
     const pk = t.columns.filter((c) => c.pk)
     const lines = t.columns.map((c) => {
       let type = (c.base ?? c.type) || 'varchar'
-      const serial = /^(big)?serial$/i.exec(type)
-      if (serial) type = serial[1] ? 'bigint' : 'int'
+      const serial = isSerial(type)
+      if (serial) type = plainInteger(type)
       if (c.enum) {
         enums.set(c.enum.name, c.enum.values)
         type = c.enum.name + (type.endsWith('[]') ? '[]' : '')
@@ -61,7 +63,11 @@ export function toDbml(schema: Schema): string {
     if (!t.columns.length) return null // DBML rejects empty tables
     const indexes = [
       ...(pk.length > 1 ? [`    (${pk.map((c) => id(c.name)).join(', ')}) [pk]`] : []),
-      ...t.indexes.map((i) => {
+      ...t.indexes.flatMap((i) => {
+        if (i.where) {
+          warn(i.unique ? 'export.partialUnique' : 'export.partialIndex', { table: t.name, database: 'DBML' })
+          if (i.unique) return []
+        }
         const settings = [i.unique && 'unique', i.type && `type: ${i.type}`, i.name && `name: ${str(i.name)}`].filter(Boolean)
         return `    ${columnsId(i.columns)}${settings.length ? ` [${settings.join(', ')}]` : ''}`
       }),

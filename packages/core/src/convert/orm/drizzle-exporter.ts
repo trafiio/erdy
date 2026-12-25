@@ -1,8 +1,9 @@
-import type { Warn } from '../../i18n'
+import type { Warn } from '../../messages'
+import { quoteColumns } from '../expression'
 import { isExpression, unquote } from '../../schema/names'
 import type { Schema } from '../../schema/model'
 import { isConstraint, specialType } from '../relational'
-import type { BaseType } from '../sql/sql-types'
+import type { CommonType } from '../sql/sql-types'
 import { identifier, OrmExporter, uniqueNames, type Column, type Model, type Relation, type Table } from './orm-exporter'
 
 /** A column builder of the dialect and its options object. */
@@ -50,6 +51,12 @@ function inCircle(table: Table, relations: Relation[]) {
 
 /** A Drizzle ORM schema module (drizzle-orm 0.4x). */
 export abstract class DrizzleExporter extends OrmExporter {
+  protected readonly partialIndexes: boolean = false
+
+  /** A column name inside SQL kept as written. */
+  protected quoteColumn(name: string) {
+    return `"${name.replaceAll('"', '""')}"`
+  }
   abstract readonly id: string
   protected readonly filename = 'schema.ts'
   protected abstract readonly module: string
@@ -57,7 +64,7 @@ export abstract class DrizzleExporter extends OrmExporter {
   protected abstract readonly schemaFn: string
   /** type of an entry of the table's extra config */
   protected abstract readonly extraType: string
-  protected abstract readonly types: Record<BaseType, DrizzleType>
+  protected abstract readonly types: Record<CommonType, DrizzleType>
   protected readonly lists: boolean = false
   protected abstract readonly uuidDefault: string
   protected abstract readonly nowDefault: string
@@ -72,7 +79,7 @@ export abstract class DrizzleExporter extends OrmExporter {
   protected abstract indexLine(label: string, on: string, type: string | undefined, table: Table, warn: Warn): string
 
   private builder(column: Column, where: string, imports: Set<string>, customs: Map<string, string>, warn: Warn): [string, DrizzleType] {
-    const found = this.types[column.kind as BaseType]
+    const found = this.types[column.kind as CommonType]
     if (!found) warn('export.unknownType', { where, type: column.type })
     const type: DrizzleType = found ?? { fn: '', custom: column.type, value: 'string' }
     if (type.custom) {
@@ -128,6 +135,7 @@ export abstract class DrizzleExporter extends OrmExporter {
 
     const blocks = tables.map((t) => {
       const own = (c: string) => member('table', c)
+      const sqlText = (code: string) => quoteColumns(code, [...t.columns, t], (n) => this.quoteColumn(n))
       const lines = t.columns.map((c) => {
         const where = `${t.name}.${c.name}`
         const list = c.array && this.lists
@@ -141,7 +149,7 @@ export abstract class DrizzleExporter extends OrmExporter {
         if (list) code += '.array()'
         if (!c.nullable || t.pk.includes(c.name)) code += '.notNull()'
         if (t.pk.length === 1 && t.pk[0] === c.name) code += '.primaryKey()'
-        if (c.def != null && !/^null$/i.test(c.def) && !/^(big)?serial$/.test(c.kind)) code += `.default(${this.defaultValue(c, type, list, imports)})`
+        if (c.def != null && !/^null$/i.test(c.def) && !/^(big)?serial(_unsigned)?$/.test(c.kind)) code += `.default(${this.defaultValue(c, type, list, imports)})`
         return `${doc(c.note, '  ')}  ${key(c.name)}: ${code},`
       })
 
@@ -156,13 +164,24 @@ export abstract class DrizzleExporter extends OrmExporter {
       }
       for (const index of t.indexes) {
         if (isConstraint(index) || index.columns.some((c) => !isExpression(c) && !t.columns.some((x) => x.name === c))) continue
+        const long = !specialType(index) && t.columns.find((c) => index.columns.includes(c.name) && this.unindexable(c))
+        if (long) {
+          warn('export.noIndex', { where: `${t.name}.${long.name}`, type: long.kind, database: this.database })
+          continue
+        }
         const label = text(index.name ?? name(index.unique ? 'uq' : 'idx', t.short, ...index.columns))
-        const on = index.columns.map((c) => (isExpression(c) ? (imports.add('sql'), raw(`(${c})`)) : own(c))).join(', ')
-        extra.push(this.indexLine(`${use(index.unique ? 'uniqueIndex' : 'index')}(${label})`, on, specialType(index), t, warn))
+        const on = index.columns.map((c) => (isExpression(c) ? (imports.add('sql'), raw(`(${sqlText(c)})`)) : own(c))).join(', ')
+        if (index.where && !this.partialIndexes) {
+          warn(index.unique ? 'export.partialUnique' : 'export.partialIndex', { table: t.name, database: this.database })
+          if (index.unique) continue
+        }
+        const line = this.indexLine(`${use(index.unique ? 'uniqueIndex' : 'index')}(${label})`, on, specialType(index), t, warn)
+        if (index.where && this.partialIndexes) imports.add('sql')
+        extra.push(index.where && this.partialIndexes ? `${line}.where(${raw(sqlText(index.where))})` : line)
       }
       const checks = [
-        ...t.columns.flatMap((c) => (c.check ? [[name('ck', t.short, c.name), c.check]] : [])),
-        ...t.checks.map((code) => [name('ck', t.short), code]),
+        ...t.columns.flatMap((c) => (c.check ? [[name('ck', t.short, c.name), sqlText(c.check)]] : [])),
+        ...t.checks.map((code) => [name('ck', t.short), sqlText(code)]),
       ]
       for (const [label, code] of checks) {
         imports.add('sql')

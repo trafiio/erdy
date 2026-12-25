@@ -1,4 +1,4 @@
-import { translate, type Locale, type Warn } from '../../i18n'
+import { type Warn } from '../../messages'
 import type { ImportModel } from '../import/model'
 import type { BaseType } from './sql-types'
 import { SqlConverter, type IdentityColumn } from './sql-converter'
@@ -7,6 +7,7 @@ const RANDOM_ID = /^lower\(hex\(randomblob\(16\)\)\)$/i
 
 /** Also for Turso and Cloudflare D1. */
 export class SqliteConverter extends SqlConverter {
+  protected readonly partialIndexes = true
   readonly id = 'sqlite'
   readonly label = 'SQLite'
 
@@ -33,6 +34,14 @@ export class SqliteConverter extends SqlConverter {
     json: 'TEXT',
     jsonb: 'TEXT',
     blob: 'BLOB',
+    tinyint: 'INTEGER',
+    tinyint_unsigned: 'INTEGER',
+    smallint_unsigned: 'INTEGER',
+    int_unsigned: 'INTEGER',
+    bigint_unsigned: 'INTEGER',
+    serial_unsigned: 'INTEGER',
+    bigserial_unsigned: 'INTEGER',
+    varbinary: 'BLOB',
   }
 
   protected readonly checksEnums = true
@@ -61,6 +70,15 @@ export class SqliteConverter extends SqlConverter {
     return `"${name.replaceAll('"', '""')}"`
   }
 
+  // any column can reference any other
+  protected keyTypesMatch() {
+    return true
+  }
+
+  protected sized(type: string, args: string, base: string) {
+    return ['datetime', 'timestamptz', 'time', 'varbinary'].includes(base) ? type : super.sized(type, args, base)
+  }
+
   protected scalarEnumType() {
     return 'TEXT'
   }
@@ -86,8 +104,8 @@ export class SqliteConverter extends SqlConverter {
     return text.split('\n').map((line) => `-- ${target}: ${line}`).join('\n')
   }
 
-  protected headerNotes(locale: Locale, foreignKeys: number) {
-    return foreignKeys ? [translate(locale, 'export.sqliteForeignKeys')] : []
+  protected notes(warn: Warn, foreignKeys: number) {
+    if (foreignKeys) warn('export.sqliteForeignKeys')
   }
 }
 

@@ -28,6 +28,7 @@
   <a href="#partials">Partials</a>
   <a href="#aliases">Table aliases and names with spaces</a>
   <a href="#expression-indexes">Expression indexes and index types</a>
+  <a href="#partial-indexes">Partial indexes</a>
   <a href="#records">Sample data</a>
   <a href="#notes-project">Sticky notes and project</a>
   <a href="#orm">Prisma and Drizzle</a>
@@ -87,6 +88,7 @@ posts:
 <p>These names are translated for each database on export:</p>
 <p><code>int</code> <code>bigint</code> <code>smallint</code> <code>serial</code> <code>bigserial</code> (auto increment) <code>string</code> <code>varchar(n)</code> <code>char(n)</code> <code>text</code> <code>bool</code> <code>date</code> <code>time</code> <code>datetime</code> <code>timestamptz</code> <code>decimal(p,s)</code> <code>float</code> <code>real</code> <code>uuid</code> <code>json</code> <code>jsonb</code> <code>blob</code></p>
 <p>Add <code>[]</code> for an array, such as <code>text[]</code> (native in PostgreSQL, JSON elsewhere). Any other one-word type is kept as written.</p>
+<p>Types only some databases have are kept as well: <code>tinyint</code>, <code>tinyint_unsigned</code>, <code>smallint_unsigned</code>, <code>int_unsigned</code>, <code>bigint_unsigned</code>, <code>serial_unsigned</code>, <code>bigserial_unsigned</code> and <code>varbinary(n)</code>. Elsewhere they become the nearest type. <code>datetime(3)</code> keeps its precision.</p>
 
 <h2 id="relations">Relationships</h2>
 <div class="scroll"><table>
@@ -226,6 +228,18 @@ order notes:
 </code></pre>
 <p>PostgreSQL has <code>hash</code>, <code>gin</code>, <code>gist</code>, <code>spgist</code> and <code>brin</code>; MySQL <code>hash</code>, <code>fulltext</code> and <code>spatial</code>; Oracle <code>bitmap</code>. A database without the type writes a normal index and says so. SQL Server export leaves out expression indexes.</p>
 
+<h2 id="partial-indexes">Partial indexes</h2>
+<p><code>where</code> limits an index to the rows that match an SQL condition. A common use is a unique value among rows that are not soft-deleted.</p>
+<pre data-yaml><code>users:
+  id: int pk
+  email: string
+  deleted_at: datetime?
+  _indexes:
+    - unique: [email]
+      where: deleted_at IS NULL
+</code></pre>
+<p>PostgreSQL, SQLite, SQL Server and Drizzle for PostgreSQL write the condition. The other targets have no partial index: a unique one is left out with a warning, because over every row it would reject valid data, and a plain one is written over every row.</p>
+
 <h2 id="records">Sample data</h2>
 <p><code>_records</code> lists rows as column and value pairs. Columns left out take their default. SQL export writes them as <code>INSERT</code> statements.</p>
 <pre data-yaml><code>users:
@@ -269,6 +283,13 @@ users:
 erdy export erdy.yml --format postgres -o schema.sql
 erdy export erdy.yml -f prisma-postgres -o prisma/schema.prisma
 </code></pre>
+<p>SQL and DBML can be imported too. To start from an existing database, dump its structure and import the file; the command never connects to a database.</p>
+<pre><code>pg_dump --schema-only mydb &gt; dump.sql          # mysqldump --no-data mydb, sqlite3 app.db .schema
+erdy import dump.sql --format postgres -o erdy.yml
+</code></pre>
+<p>Import sources: <code>postgres</code>, <code>mysql</code>, <code>mariadb</code>, <code>sqlite</code>, <code>duckdb</code>, <code>oracle</code>, <code>mssql</code>, <code>dbml</code>.</p>
+<p><code>erdy diff old.yml new.yml</code> lists what changed in the database: tables, columns, indexes, checks, relations and enums. A rename shows as a removal and an addition. It writes no migration script.</p>
+<p><code>erdy rename erdy.yml --table products --to goods</code> renames a table in its declaration, relations and groups, across included files, keeping comments and layout.</p>
 <div class="scroll"><table>
 <tr><th>Option</th><th>Meaning</th></tr>
 <tr><td><code>-f</code>, <code>--format</code></td><td>What to write</td></tr>
@@ -304,11 +325,12 @@ _include:
 import { parseSchema } from '@erdy/core/schema/parse'
 
 const schema = parseSchema('users:\n  id: serial pk\n')
-const { text, warnings, filename } = exportSchema(schema, 'postgres', 'en')
+const { text, warnings, filename } = exportSchema(schema, 'postgres')
 
-const imported = await importSchema('CREATE TABLE a (id int PRIMARY KEY);', 'mysql', 'en')
+const imported = await importSchema('CREATE TABLE a (id int PRIMARY KEY);', 'mysql')
 </code></pre>
 <p>Always check <code>schema.errors</code> before using the result. <code>importSchema</code> returns <code>{ yaml, warnings }</code>. For several files, <code>parseFiles(entry, read)</code> from <code>@erdy/core/schema/include</code> takes a function that returns the text of a path, or <code>null</code>. <code>EXPORT_FORMATS</code> lists the format names and labels.</p>
+<p>The library writes no text for people. <code>schema.errors</code>, <code>warnings</code> and a thrown <code>CodedError</code> (in its <code>details</code>) carry a code and its values, such as <code>{ code: 'export.fkType', params: { where } }</code>. Write your own words for them; <code>Code</code> from <code>@erdy/core/messages</code> lists every code.</p>
 
 <h2 id="editor-schema">Autocomplete in your editor</h2>
 <p>Put one of these comments at the top of a <code>.yml</code> file to get suggestions and structure checks while typing. VS Code needs the YAML extension by Red Hat.</p>
@@ -331,6 +353,7 @@ const imported = await importSchema('CREATE TABLE a (id int PRIMARY KEY);', 'mys
 <tr><td>Oracle</td><td>12c or later</td><td>No <code>ON UPDATE</code> and no <code>set-default</code>. A schema is a user, so create it first.</td></tr>
 <tr><td>SQL Server</td><td>—</td><td><code>restrict</code> becomes <code>NO ACTION</code>. It rejects cascades that form a cycle or reach a table by two paths, so the export drops the action from such a key. Expression indexes are left out.</td></tr>
 </table></div>
+<p>A statement the database would refuse is left out, with a warning: a foreign key between different types or onto columns that are no key, or an index on a type that cannot be indexed. <code>erdy check</code> reports such relationships before you export. A type Erdy does not know is written as it is, since it may come from an extension.</p>
 
 <h2 id="dbml">Import and DBML</h2>
 <p><code>importSchema</code> converts DBML or <code>CREATE TABLE</code> scripts from PostgreSQL, MySQL, MariaDB, SQLite, DuckDB, SQL Server or Oracle into Erdy YAML. Review the result, especially types and defaults. Export with <code>dbml</code> to go the other way.</p>

@@ -1,12 +1,11 @@
 {
   "name": "@erdy/core",
-  "version": "0.2.0",
+  "version": "0.3.0",
   "private": true,
   "description": "Erdy schema syntax: YAML parser, SQL, DBML and ORM converters",
   "type": "module",
   "exports": {
     "./convert": "./src/convert/index.ts",
-    "./i18n": "./src/i18n/index.ts",
     "./*": "./src/*.ts"
   },
   "dependencies": {

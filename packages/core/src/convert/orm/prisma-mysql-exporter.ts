@@ -1,4 +1,4 @@
-import { isLob, type BaseType } from '../sql/sql-types'
+import { isLob, type CommonType } from '../sql/sql-types'
 import { PrismaExporter, type PrismaType } from './prisma-exporter'
 import type { Column } from './orm-exporter'
 
@@ -10,7 +10,7 @@ export class PrismaMysqlExporter extends PrismaExporter {
   protected readonly indexTypes = { fulltext: 'fulltext' }
   protected readonly unsupportedActions = ['set default'] as const
 
-  protected readonly types: Record<BaseType, PrismaType> = {
+  protected readonly types: Record<CommonType, PrismaType> = {
     int: ['Int'],
     bigint: ['BigInt'],
     smallint: ['Int', 'SmallInt'],

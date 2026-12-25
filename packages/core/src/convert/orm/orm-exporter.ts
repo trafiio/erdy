@@ -1,9 +1,9 @@
-import { createWarnings, translate, type Locale, type Warn } from '../../i18n'
+import { createWarnings, type Warn } from '../../messages'
 import { splitName } from '../../schema/names'
 import type { ReferentialAction, Schema } from '../../schema/model'
 import { Exporter, type ExportResult } from '../converter'
 import { isKey, lower, namer, reachedTwice, type LoweredTable } from '../relational'
-import { isLob, splitType, type ForeignKey, type SqlColumn } from '../sql/sql-types'
+import { isLob, splitType, VENDOR_TYPES, type ForeignKey, type SqlColumn } from '../sql/sql-types'
 
 export interface Column extends SqlColumn {
   /** base type name, arguments and [] of the column */
@@ -70,12 +70,17 @@ export abstract class OrmExporter extends Exporter {
     return false
   }
 
-  export(schema: Schema, locale: Locale): ExportResult {
-    const warnings = createWarnings(locale)
+  /** Why the database cannot index this column; false when it can. */
+  protected unindexable(column: Column): boolean {
+    return !this.lobKeys() && (isLob(column.kind.toUpperCase()) || column.kind === 'blob' || column.kind === 'json')
+  }
+
+  export(schema: Schema): ExportResult {
+    const warnings = createWarnings()
     const model = this.model(schema, warnings.warn)
     const body = this.write(model, schema, warnings.warn)
     const { name = '', note = '' } = schema.project ?? {}
-    const about = [this.label, name, ...note.split('\n'), ...warnings.list().map((w) => translate(locale, 'note.prefix', { text: w }))]
+    const about = [this.label, name, ...note.split('\n')]
     const header = about.filter(Boolean).map((line) => `// ${line}`).join('\n')
     return { text: `${header}\n\n${body}\n`, warnings: warnings.list(), filename: this.filename }
   }
@@ -92,9 +97,17 @@ export abstract class OrmExporter extends Exporter {
       const [space, short] = splitName(t.name)
       const keys = new Set([...t.pk, ...t.uniques.flatMap((u) => u.columns)])
       const columns = t.columns.map((c): Column => {
-        const { base, args, array } = splitType(c.base ?? c.type ?? 'string')
-        let kind = c.type ? base : 'string'
+        const split = splitType(c.base ?? c.type ?? 'string')
+        const { array } = split
+        let { args } = split
+        let kind = c.type ? split.base : 'string'
         if (!c.type) warn('export.noType', { where: `${t.name}.${c.name}` })
+        if (Object.hasOwn(VENDOR_TYPES, kind)) {
+          const near = VENDOR_TYPES[kind as keyof typeof VENDOR_TYPES]
+          warn('export.ormType', { where: `${t.name}.${c.name}`, type: kind, near })
+          args = near === 'decimal' ? '20,0' : undefined
+          kind = near
+        }
         // a long text or binary type cannot be a key outside PostgreSQL
         if (keys.has(c.name) && !this.lobKeys() && (isLob(kind.toUpperCase()) || kind === 'blob')) {
           warn('export.ormLobKey', { where: `${t.name}.${c.name}`, type: c.type, database: this.database })

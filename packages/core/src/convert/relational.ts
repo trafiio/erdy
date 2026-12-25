@@ -1,9 +1,9 @@
 // The relational form of a schema, shared by every exporter: relations become
 // foreign keys, unique constraints and junction tables.
-import type { Warn } from '../i18n'
+import type { Warn } from '../messages'
 import { isExpression, splitName } from '../schema/names'
 import type { Index, Ref, Schema, Table } from '../schema/model'
-import { hash, type ForeignKey, type End, type SqlColumn } from './sql/sql-types'
+import { hash, plainInteger, type ForeignKey, type End, type SqlColumn } from './sql/sql-types'
 
 export interface LoweredTable {
   name: string
@@ -19,7 +19,7 @@ export interface LoweredTable {
 /** btree is what every database builds by default. */
 export const specialType = (index: Index) => (index.type && index.type !== 'btree' ? index.type : undefined)
 /** Only such a unique index can be written as a constraint. */
-export const isConstraint = (index: Index) => index.unique && !specialType(index) && !index.columns.some(isExpression)
+export const isConstraint = (index: Index) => index.unique && !index.where && !specialType(index) && !index.columns.some(isExpression)
 export const sameSet = (a: string[], b: string[]) => a.length === b.length && a.every((x) => b.includes(x))
 export const sameList = (a: string[], b: string[]) => a.length === b.length && a.every((x, i) => x === b[i])
 export const isKey = (t: LoweredTable, cols: string[]) => (t.pk.length && sameSet(t.pk, cols)) || t.uniques.some((u) => sameSet(u.columns, cols))
@@ -40,7 +40,8 @@ export function lower(schema: Schema, warn: Warn): { tables: Map<string, Lowered
   }]))
 
   const fks: ForeignKey[] = []
-  const link = (child: End, parent: End, ref: Ref) => fks.push({ child, parent, ref })
+  // copies, since the order of the columns may change below
+  const link = (child: End, parent: End, ref: Ref) => fks.push({ child: { table: child.table, columns: child.columns }, parent: { table: parent.table, columns: parent.columns }, ref })
   for (const ref of schema.refs) {
     const { op, from, to } = ref
     if (op === '>') link(from, to, ref)
@@ -68,13 +69,22 @@ export function lower(schema: Schema, warn: Warn): { tables: Map<string, Lowered
         name: junction, note: '', indexes: [], checks: [], uniques: [], records: [], pk: [...used],
         columns: sides.flatMap(({ columns, end }) => end.columns.map((c, i) => {
           const source = tables.get(end.table)!.columns.find((x) => x.name === c)!
-          const type = source.type.replace(/^(big)?serial$/i, (_, big?: string) => (big ? 'bigint' : 'int'))
+          const type = plainInteger(source.type)
           return { name: columns[i], type, base: source.base, enum: source.enum, nullable: false, def: null }
         })),
       })
       for (const { columns, end } of sides) link({ table: junction, columns }, end, ref)
       warn('export.junction', { from: from.table, to: to.table, table: junction })
     }
+  }
+  // MySQL and DuckDB want the columns of a foreign key in the order of the key
+  for (const { child, parent } of fks) {
+    const table = tables.get(parent.table)
+    const key = table && [table.pk, ...table.uniques.map((u) => u.columns)].find((k) => sameSet(k, parent.columns))
+    if (!key || sameList(key, parent.columns) || child.columns.length !== key.length) continue
+    const own = key.map((column) => child.columns[parent.columns.indexOf(column)])
+    Object.assign(child, { columns: own })
+    Object.assign(parent, { columns: [...key] })
   }
   return { tables, fks }
 }

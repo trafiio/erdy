@@ -1,7 +1,6 @@
 import { readFileSync } from 'node:fs'
-import { LOCALES, type Locale } from '../../packages/core/src/i18n'
 import { parseSchema } from '../../packages/core/src/schema/parse'
-import { sample } from '../../packages/core/src/schema/sample'
+import { SAMPLE } from '../../packages/core/src/schema/sample'
 
 export interface Fixture {
   name: string
@@ -136,7 +135,56 @@ empty:
 `,
 }
 
-const samples = (Object.keys(LOCALES) as Locale[]).map((locale) => ({ name: `sample-${locale}`, text: sample(locale) }))
+/** Keys and types that databases are particular about; every script still has to run. */
+const keys: Fixture = {
+  name: 'keys',
+  text: `by_text:
+  id: text pk
+  code: text unique
+  tags: json
+  body: text
+  _indexes:
+    - [body]
+    - [tags]
+refs_text:
+  id: int pk
+  parent: text > by_text.id
+  code: text > by_text.code
+pairs:
+  a: int
+  b: int
+  _indexes:
+    - unique: [a, b]
+turned:
+  id: int pk
+  x: int
+  y: int
+  _refs: ["(y, x) > pairs.(b, a)"]
+loose:
+  id: int pk
+  n: int
+  wrong: string > by_text.body
+  other: int > loose.n
+vendor:
+  id: serial_unsigned pk
+  a: tinyint
+  b: tinyint_unsigned = 0
+  c: smallint_unsigned
+  d: int_unsigned
+  e: bigint_unsigned
+  f: varbinary(16) unique
+  g: datetime(3) = now()
+  h: timestamptz(3)? = now()
+  i: time(3)?
+  j: datetime(7)?
+  k: decimal(10,2) = 0
+child:
+  id: bigserial_unsigned pk
+  vendor: int_unsigned > vendor.id
+`,
+}
+
+const samples = [{ name: 'sample', text: SAMPLE }]
 
 /** Tables and enums named after words of JavaScript, Prisma and Drizzle. */
 const words = ('async await break case catch class const continue debugger default delete do else enum export extends false finally for function '
@@ -151,6 +199,6 @@ const reserved: Fixture = {
   ].join('\n'),
 }
 
-export const fixtures: Fixture[] = [complete, reserved, awkward, ...samples, ...docs]
+export const fixtures: Fixture[] = [complete, reserved, keys, awkward, ...samples, ...docs]
 export const valid: Fixture[] = fixtures.filter((f) => f !== awkward)
 export const schemaOf = (fixture: Fixture) => parseSchema(fixture.text)

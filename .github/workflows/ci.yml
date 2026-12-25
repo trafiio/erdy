@@ -28,6 +28,23 @@ jobs:
         options: >-
           --health-cmd="healthcheck.sh --connect --innodb_initialized"
           --health-interval=5s --health-retries=20
+      mssql:
+        image: mcr.microsoft.com/mssql/server:2022-latest
+        env:
+          ACCEPT_EULA: Y
+          MSSQL_SA_PASSWORD: Erdy-test-1
+        ports: ['1433:1433']
+        options: >-
+          --health-cmd="/opt/mssql-tools18/bin/sqlcmd -C -S localhost -U sa -P Erdy-test-1 -Q 'SELECT 1'"
+          --health-interval=5s --health-retries=30
+      oracle:
+        image: gvenzl/oracle-free:23-slim-faststart
+        env:
+          ORACLE_PASSWORD: erdy
+        ports: ['1521:1521']
+        options: >-
+          --health-cmd=healthcheck.sh
+          --health-interval=10s --health-retries=30
     steps:
       - uses: actions/checkout@v7
       - uses: actions/setup-node@v7
@@ -41,5 +58,7 @@ jobs:
         env:
           MYSQL_URL: mariadb://root:erdy@127.0.0.1:3306
           MARIADB_URL: mariadb://root:erdy@127.0.0.1:3307
+          MSSQL_URL: Server=127.0.0.1;User Id=sa;Password=Erdy-test-1;TrustServerCertificate=true
+          ORACLE_URL: erdy@127.0.0.1:1521/FREEPDB1
       - run: npm run build
       - run: ./scripts/check-packages.sh

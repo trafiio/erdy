@@ -1,4 +1,5 @@
-import type { MessageKey, Warn } from '../../i18n'
+import type { ForeignKeyProblem } from './sql-converter'
+import type { Warn } from '../../messages'
 import type { EnumInfo } from '../../schema/model'
 import { isKey, type LoweredTable } from '../relational'
 import type { ImportModel } from '../import/model'
@@ -31,6 +32,14 @@ export class DuckdbConverter extends SqlConverter {
     json: 'JSON',
     jsonb: 'JSON',
     blob: 'BLOB',
+    tinyint: 'TINYINT',
+    tinyint_unsigned: 'UTINYINT',
+    smallint_unsigned: 'USMALLINT',
+    int_unsigned: 'UINTEGER',
+    bigint_unsigned: 'UBIGINT',
+    serial_unsigned: 'UINTEGER',
+    bigserial_unsigned: 'UBIGINT',
+    varbinary: 'BLOB',
   }
 
   protected readonly supportsArrays = true
@@ -81,6 +90,15 @@ export class DuckdbConverter extends SqlConverter {
     return `(${expression})`
   }
 
+  // rejectsForeignKey compares the types
+  protected keyTypesMatch() {
+    return true
+  }
+
+  protected sized(type: string, args: string, base: string) {
+    return ['datetime', 'timestamptz', 'time', 'varbinary'].includes(base) ? type : super.sized(type, args, base)
+  }
+
   protected canIndex(type: string) {
     return !type.endsWith('[]')
   }
@@ -101,13 +119,15 @@ export class DuckdbConverter extends SqlConverter {
     return null
   }
 
-  protected rejectsForeignKey({ child, parent }: ForeignKey, tables: Map<string, LoweredTable>, cycle: boolean): MessageKey | null {
+  protected rejectsForeignKey({ child, parent }: ForeignKey, tables: Map<string, LoweredTable>, cycle: boolean): ForeignKeyProblem | null {
     if (cycle) return 'export.fkCycle'
     const target = tables.get(parent.table)!
     if (!isKey(target, parent.columns)) return 'export.fkNoKey'
     const type = (table: LoweredTable, column: string) => {
       const found = table.columns.find((c) => c.name === column)!
-      return found.enum?.name ?? this.types[splitType(found.base ?? found.type).base as BaseType] ?? found.type
+      const { base, args } = splitType(found.base ?? found.type)
+      // decimals of another precision are another type
+      return found.enum?.name ?? `${this.types[base as BaseType] ?? found.type}${base === 'decimal' ? args : ''}`
     }
     return child.columns.every((c, i) => type(tables.get(child.table)!, c) === type(target, parent.columns[i])) ? null : 'export.fkType'
   }

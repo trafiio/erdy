@@ -1,10 +1,10 @@
+import { exportSchema } from '../../../../../test/english'
 // One rule of the SQL export per test, for each database.
 import { describe, expect, it } from 'vitest'
-import { exportSchema } from '..'
 import { parseSchema } from '../../schema/parse'
 
 type Sql = 'postgres' | 'mysql' | 'oracle' | 'mssql'
-const sql = (yaml: string, format: Sql) => exportSchema(parseSchema(yaml), format, 'en')
+const sql = (yaml: string, format: Sql) => exportSchema(parseSchema(yaml), format)
 /** The line of the script that declares a column. */
 const line = (yaml: string, format: Sql, column: string) =>
   sql(yaml, format).text.split('\n').find((l) => new RegExp(`^  ["\`\\[]?${column}["\`\\]]? `).test(l))?.trim().replace(/,$/, '')

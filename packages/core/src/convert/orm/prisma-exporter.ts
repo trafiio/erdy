@@ -1,8 +1,8 @@
-import type { MessageKey, Warn } from '../../i18n'
+import type { Code, Warn } from '../../messages'
 import { isExpression, unquote } from '../../schema/names'
 import type { Schema } from '../../schema/model'
 import { isConstraint, specialType } from '../relational'
-import { isLob, type BaseType } from '../sql/sql-types'
+import { isLob, type CommonType } from '../sql/sql-types'
 import { identifier, OrmExporter, uniqueNames, type Column, type Model, type Relation, type Table } from './orm-exporter'
 
 /** A Prisma scalar and its native type attribute. */
@@ -25,7 +25,7 @@ export abstract class PrismaExporter extends OrmExporter {
   abstract readonly id: string
   protected abstract readonly provider: string
   protected readonly filename = 'schema.prisma'
-  protected abstract readonly types: Record<BaseType, PrismaType>
+  protected abstract readonly types: Record<CommonType, PrismaType>
   protected readonly enums: boolean = true
   protected readonly lists: boolean = false
   /** schema used by tables written without one; null when schemas are not supported */
@@ -48,7 +48,7 @@ export abstract class PrismaExporter extends OrmExporter {
   }
 
   private scalar(column: Column, where: string, warn: Warn): PrismaType {
-    const found = this.types[column.kind as BaseType]
+    const found = this.types[column.kind as CommonType]
     if (!found) {
       warn('export.unknownType', { where, type: column.type })
       return [`Unsupported(${text(column.type)})`]
@@ -65,7 +65,7 @@ export abstract class PrismaExporter extends OrmExporter {
   private defaultValue(column: Column, scalar: string, values: Map<string, string> | undefined, list: boolean): string {
     const value = column.def!
     const low = value.toLowerCase()
-    if (/^(big)?serial$/.test(column.kind)) return 'autoincrement()'
+    if (/^(big)?serial(_unsigned)?$/.test(column.kind)) return 'autoincrement()'
     if (/^(now\(\)|current_timestamp(\(\))?)$/.test(low)) return 'now()'
     if (/^(uuid\(\)|gen_random_uuid\(\)|newid\(\))$/.test(low)) return `dbgenerated(${text(this.uuidDefault)})`
     if (values && !list) return values.get(unquote(value)) ?? this.expression(value, column)
@@ -136,7 +136,7 @@ export abstract class PrismaExporter extends OrmExporter {
         if (t.pk.length === 1 && t.pk[0] === c.name) attributes.push('@id')
         const unique = t.uniques.find((u) => u.columns.length === 1 && u.columns[0] === c.name)
         if (unique && !attributes.includes('@id')) attributes.push(unique.name ? `@unique(map: ${text(unique.name)})` : '@unique')
-        if (/^(big)?serial$/.test(c.kind)) attributes.push('@default(autoincrement())')
+        if (/^(big)?serial(_unsigned)?$/.test(c.kind)) attributes.push('@default(autoincrement())')
         else if (c.def != null && !/^null$/i.test(c.def)) attributes.push(`@default(${this.defaultValue(c, scalar, values, isList)})`)
         if (native) attributes.push(`@db.${native}`)
         const written = field(c.name)
@@ -170,8 +170,12 @@ export abstract class PrismaExporter extends OrmExporter {
         const indexed = index.columns.map((c) => t.columns.find((x) => x.name === c)!)
         const long = !this.lobKeys() && indexed.find((c) => isLob(c.kind.toUpperCase()) || c.kind === 'blob' || (c.array && !this.lists))
         if (long) {
-          warn('export.lobKey', { where: `${t.name}.${long.name}`, type: long.type, database: this.database })
+          warn('export.noIndex', { where: `${t.name}.${long.name}`, type: long.kind, database: this.database })
           continue
+        }
+        if (index.where) {
+          warn(index.unique ? 'export.partialUnique' : 'export.partialIndex', { table: t.name, database: 'Prisma' })
+          if (index.unique) continue
         }
         const label = text(index.name ?? name(index.unique ? 'uq' : 'idx', t.short, ...index.columns))
         const wanted = specialType(index)
@@ -195,7 +199,7 @@ export abstract class PrismaExporter extends OrmExporter {
     // Prisma refuses a relation whose two sides differ in type
     const mismatch = relations.filter((r: Relation) => r.columns.some((c, i) => scalars.get(`${r.child.name}.${c}`) !== scalars.get(`${r.parent.name}.${r.references[i]}`)))
     if (mismatch.length) {
-      for (const r of mismatch) warn('export.prismaRelation' satisfies MessageKey, { where: `${r.child.name}(${r.columns.join(', ')})` })
+      for (const r of mismatch) warn('export.prismaRelation' satisfies Code, { where: `${r.child.name}(${r.columns.join(', ')})` })
       return this.write({ tables, relations: relations.filter((r) => !mismatch.includes(r)), name }, schema, warn)
     }
     if (tables.some((t) => t.records.length)) warn('export.ormRecords', { orm: 'Prisma' })

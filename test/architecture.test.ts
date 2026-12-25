@@ -9,7 +9,7 @@ const cli = fileURLToPath(new URL('../packages/cli/src', import.meta.url))
 const sources = (root: string) => (readdirSync(root, { recursive: true }) as string[])
   .filter((f) => /\.ts$/.test(f) && !f.includes('.test.'))
   .map((f) => join(root, f))
-const imports = (file: string) => [...readFileSync(file, 'utf8').matchAll(/(?:from\s+|import\s*\(?\s*)'([^']+)'/g)].map((m) => m[1])
+const imports = (file: string) => [...readFileSync(file, 'utf8').matchAll(/(?:from\s+|(?<!')\bimport\s*\(?\s*)'([^']+)'/g)].map((m) => m[1])
 
 describe('architecture', () => {
   it('names files and folders in kebab-case', () => {

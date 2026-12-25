@@ -39,14 +39,14 @@ describe('parseFiles', () => {
 
   it('refuses a name defined in two files', () => {
     const { errors } = parseFiles('a.yml', read({ 'a.yml': '_include: b.yml\n_types:\n  s: [a]\n', 'b.yml': '_types:\n  s: [b]\n' }))
-    expect(errors.map((e) => [e.file, e.line, e.message.key])).toEqual([['a.yml', 3, 'parse.duplicateKey']])
+    expect(errors.map((e) => [e.file, e.line, e.message.code])).toEqual([['a.yml', 3, 'parse.duplicateKey']])
   })
 })
 
 describe('a single text', () => {
   it('says that _include needs the command line and still draws the rest', () => {
     const schema = parseSchema('_include: a.yml\nt:\n  id: int\n')
-    expect(schema.errors.map((e) => e.message.key)).toEqual(['parse.include'])
+    expect(schema.errors.map((e) => e.message.code)).toEqual(['parse.include'])
     expect(schema.tables.map((t) => t.name)).toEqual(['t'])
   })
 })

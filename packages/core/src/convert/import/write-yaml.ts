@@ -1,15 +1,17 @@
 import { Document, visit, isScalar, type Pair } from 'yaml'
-import type { MessageKey, Warn } from '../../i18n'
+import type { Warn } from '../../messages'
 import { parseColumn } from '../../schema/column'
 import { quoteName, splitName } from '../../schema/names'
 import type { ImportColumn, ImportModel, ImportResult } from './model'
 import { normalizeType } from './normalize-type'
 
-const clean = (name: string, renamed: MessageKey, warn: Warn) => {
+const clean = (name: string, renamed: 'import.renamedTable' | 'import.renamedColumn', warn: Warn) => {
   const out = name.replace(/\s+/g, ' ').trim().replace(/[.<>(),:"]+/g, '_')
   if (out !== name) warn(renamed, { from: name, to: out })
   return out
 }
+
+const SERIAL: Record<string, string> = { int: 'serial', bigint: 'bigserial', int_unsigned: 'serial_unsigned', bigint_unsigned: 'bigserial_unsigned' }
 
 /** Intermediate model to YAML. */
 export function writeYaml({ enums, tables, rels, groups = {}, project, notes = {}, warnings }: ImportModel): ImportResult {
@@ -44,16 +46,20 @@ export function writeYaml({ enums, tables, rels, groups = {}, project, notes = {
     for (const c of t.columns.values()) {
       const { type: normal, lossy } = c.enumType ? { type: c.enumType, lossy: false } : normalizeType(c.type || 'string')
       let type = normal
-      if (c.increment && (type === 'int' || type === 'bigint')) type = type === 'int' ? 'serial' : 'bigserial'
+      if (c.increment) {
+        const serial = SERIAL[type]
+        if (serial) type = serial
+        else if (!/serial/.test(type)) warnings.warn('import.lostIncrement', { column: `${t.name}.${c.name}`, type })
+      }
       if (lossy) warnings.warn('import.typeRewritten', { from: c.type, to: type })
       const checks = c.checks ?? []
       body[c.label!] = columnValue({ ...c, type, check: checks.length > 1 ? checks.map((x) => `(${x})`).join(' AND ') : checks[0] })
     }
     const label = (n: string) => t.columns.get(n.toLowerCase())?.label ?? n
     if (t.indexes.length)
-      body._indexes = t.indexes.map(({ columns, unique, name, type }) => {
+      body._indexes = t.indexes.map(({ columns, unique, name, type, where }) => {
         const list = columns.map(label)
-        if (name || type) return { columns: list, ...(unique && { unique: true }), ...(type && { type }), ...(name && { name }) }
+        if (name || type || where) return { columns: list, ...(unique && { unique: true }), ...(type && { type }), ...(name && { name }), ...(where && { where }) }
         return unique ? { unique: list } : list
       })
     if (t.refs!.length) body._refs = t.refs

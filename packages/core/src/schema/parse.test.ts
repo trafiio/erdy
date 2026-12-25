@@ -1,6 +1,6 @@
 import { describe, it, expect } from 'vitest'
 import { parseColumn, parseSchema } from './parse'
-import { sample } from './sample'
+import { SAMPLE } from './sample'
 
 describe('parseColumn', () => {
   it('reads type, null, keys and default', () => {
@@ -24,7 +24,7 @@ describe('parseColumn', () => {
 
 describe('parseSchema', () => {
   it('parses the example without errors', () => {
-    const s = parseSchema(sample('en'))
+    const s = parseSchema(SAMPLE)
     expect(s.errors).toEqual([])
     expect(s.tables.map((t) => t.name)).toEqual(['users', 'posts', 'profiles', 'post_tags', 'tags'])
     expect(s.refs).toHaveLength(4)

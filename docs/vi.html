@@ -28,6 +28,7 @@
   <a href="#partials">Khối dùng lại</a>
   <a href="#aliases">Alias bảng và tên có dấu cách</a>
   <a href="#expression-indexes">Index biểu thức và loại index</a>
+  <a href="#partial-indexes">Partial index</a>
   <a href="#records">Dữ liệu mẫu</a>
   <a href="#notes-project">Ghi chú dán và thông tin dự án</a>
   <a href="#orm">Prisma và Drizzle</a>
@@ -87,6 +88,7 @@ posts:
 <p>Khi xuất, các tên sau được đổi theo từng database:</p>
 <p><code>int</code> <code>bigint</code> <code>smallint</code> <code>serial</code> <code>bigserial</code> (tự tăng) <code>string</code> <code>varchar(n)</code> <code>char(n)</code> <code>text</code> <code>bool</code> <code>date</code> <code>time</code> <code>datetime</code> <code>timestamptz</code> <code>decimal(p,s)</code> <code>float</code> <code>real</code> <code>uuid</code> <code>json</code> <code>jsonb</code> <code>blob</code></p>
 <p>Thêm <code>[]</code> để khai báo mảng, ví dụ <code>text[]</code> (PostgreSQL hỗ trợ sẵn, database khác dùng JSON). Các kiểu một từ khác được giữ nguyên.</p>
+<p>Các kiểu chỉ một số database có cũng được giữ: <code>tinyint</code>, <code>tinyint_unsigned</code>, <code>smallint_unsigned</code>, <code>int_unsigned</code>, <code>bigint_unsigned</code>, <code>serial_unsigned</code>, <code>bigserial_unsigned</code> và <code>varbinary(n)</code>. Ở database khác chúng thành kiểu gần nhất. <code>datetime(3)</code> giữ nguyên độ chính xác.</p>
 
 <h2 id="relations">Quan hệ</h2>
 <div class="scroll"><table>
@@ -226,6 +228,18 @@ order notes:
 </code></pre>
 <p>PostgreSQL có <code>hash</code>, <code>gin</code>, <code>gist</code>, <code>spgist</code>, <code>brin</code>; MySQL có <code>hash</code>, <code>fulltext</code>, <code>spatial</code>; Oracle có <code>bitmap</code>. Database không có loại đó sẽ viết index thường và báo lại. Xuất SQL Server bỏ index biểu thức.</p>
 
+<h2 id="partial-indexes">Partial index</h2>
+<p><code>where</code> giới hạn index vào các dòng thoả một điều kiện SQL. Cách dùng phổ biến: giá trị duy nhất giữa các dòng chưa bị xoá mềm.</p>
+<pre data-yaml><code>users:
+  id: int pk
+  email: string
+  deleted_at: datetime?
+  _indexes:
+    - unique: [email]
+      where: deleted_at IS NULL
+</code></pre>
+<p>PostgreSQL, SQLite, SQL Server và Drizzle cho PostgreSQL ghi điều kiện này. Các đích khác không có partial index: unique index bị bỏ kèm cảnh báo, vì áp trên mọi dòng sẽ từ chối dữ liệu hợp lệ; index thường được ghi trên mọi dòng.</p>
+
 <h2 id="records">Dữ liệu mẫu</h2>
 <p><code>_records</code> liệt kê các dòng dạng cột và giá trị. Cột không ghi sẽ lấy giá trị mặc định. Xuất SQL tạo câu <code>INSERT</code>.</p>
 <pre data-yaml><code>users:
@@ -269,6 +283,13 @@ users:
 erdy export erdy.yml --format postgres -o schema.sql
 erdy export erdy.yml -f prisma-postgres -o prisma/schema.prisma
 </code></pre>
+<p>Cũng nhập được SQL và DBML. Để bắt đầu từ database có sẵn, xuất cấu trúc ra file rồi nhập file đó; lệnh không kết nối tới database.</p>
+<pre><code>pg_dump --schema-only mydb &gt; dump.sql          # mysqldump --no-data mydb, sqlite3 app.db .schema
+erdy import dump.sql --format postgres -o erdy.yml
+</code></pre>
+<p>Nguồn nhập: <code>postgres</code>, <code>mysql</code>, <code>mariadb</code>, <code>sqlite</code>, <code>duckdb</code>, <code>oracle</code>, <code>mssql</code>, <code>dbml</code>.</p>
+<p><code>erdy diff cũ.yml mới.yml</code> liệt kê những gì thay đổi trong database: bảng, cột, index, check, quan hệ và enum. Đổi tên hiện thành một mục bị xoá và một mục được thêm. Lệnh không tạo script migration.</p>
+<p><code>erdy rename erdy.yml --table products --to goods</code> đổi tên bảng ở dòng khai báo, quan hệ và group, trên mọi file được include, giữ nguyên comment và bố cục.</p>
 <div class="scroll"><table>
 <tr><th>Tùy chọn</th><th>Ý nghĩa</th></tr>
 <tr><td><code>-f</code>, <code>--format</code></td><td>Định dạng cần ghi</td></tr>
@@ -304,11 +325,12 @@ _include:
 import { parseSchema } from '@erdy/core/schema/parse'
 
 const schema = parseSchema('users:\n  id: serial pk\n')
-const { text, warnings, filename } = exportSchema(schema, 'postgres', 'en')
+const { text, warnings, filename } = exportSchema(schema, 'postgres')
 
-const imported = await importSchema('CREATE TABLE a (id int PRIMARY KEY);', 'mysql', 'en')
+const imported = await importSchema('CREATE TABLE a (id int PRIMARY KEY);', 'mysql')
 </code></pre>
 <p>Luôn kiểm tra <code>schema.errors</code> trước khi dùng kết quả. <code>importSchema</code> trả về <code>{ yaml, warnings }</code>. Với nhiều file, <code>parseFiles(entry, read)</code> từ <code>@erdy/core/schema/include</code> nhận một hàm trả về nội dung của đường dẫn, hoặc <code>null</code>. <code>EXPORT_FORMATS</code> liệt kê tên và nhãn các định dạng.</p>
+<p>Thư viện không viết câu chữ nào cho người dùng. <code>schema.errors</code>, <code>warnings</code> và lỗi <code>CodedError</code> (trong <code>details</code>) chỉ mang mã và giá trị, ví dụ <code>{ code: 'export.fkType', params: { where } }</code>. Ứng dụng tự viết câu cho từng mã; <code>Code</code> trong <code>@erdy/core/messages</code> liệt kê mọi mã.</p>
 
 <h2 id="editor-schema">Gợi ý trong trình soạn của bạn</h2>
 <p>Thêm một trong các comment sau ở đầu file <code>.yml</code> để được gợi ý và kiểm tra cấu trúc khi gõ. VS Code cần extension YAML của Red Hat.</p>
@@ -331,6 +353,7 @@ const imported = await importSchema('CREATE TABLE a (id int PRIMARY KEY);', 'mys
 <tr><td>Oracle</td><td>12c trở lên</td><td>Không có <code>ON UPDATE</code> và <code>set-default</code>. Schema là một user, hãy tạo trước.</td></tr>
 <tr><td>SQL Server</td><td>—</td><td><code>restrict</code> thành <code>NO ACTION</code>. Không nhận cascade tạo thành vòng hoặc tới một bảng theo hai đường, nên bản xuất bỏ hành động của khóa đó. Index theo biểu thức bị bỏ.</td></tr>
 </table></div>
+<p>Câu lệnh mà database chắc chắn từ chối sẽ được bỏ ra kèm cảnh báo: khoá ngoại giữa hai kiểu khác nhau hoặc trỏ vào cột không phải khoá, hay index trên kiểu không đánh index được. <code>erdy check</code> báo các quan hệ này trước khi xuất. Kiểu Erdy không biết được ghi nguyên văn, vì có thể nó đến từ một extension.</p>
 
 <h2 id="dbml">Nhập và DBML</h2>
 <p><code>importSchema</code> chuyển DBML hoặc script <code>CREATE TABLE</code> của PostgreSQL, MySQL, MariaDB, SQLite, DuckDB, SQL Server, Oracle sang YAML của Erdy. Hãy xem lại kết quả, nhất là kiểu và giá trị mặc định. Xuất định dạng <code>dbml</code> để chuyển chiều ngược lại.</p>
