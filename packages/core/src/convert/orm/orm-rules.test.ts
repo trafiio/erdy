@@ -1,8 +1,9 @@
+import { exportSchema } from '../../../../../test/english'
 import { describe, expect, it } from 'vitest'
-import { exportSchema, type ExportFormat } from '..'
+import { type ExportFormat } from '..'
 import { parseSchema } from '../../schema/parse'
 
-const code = (yaml: string, format: ExportFormat) => exportSchema(parseSchema(yaml), format, 'en').text
+const code = (yaml: string, format: ExportFormat) => exportSchema(parseSchema(yaml), format).text
 
 describe('Prisma names', () => {
   it.each(['class', 'String', 'new', 'PrismaClient'])('renames a table called %s and maps it back', (name) => {

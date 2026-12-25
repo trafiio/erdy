@@ -1,8 +1,8 @@
+import { exportSchema, importSchema } from '../../../../test/english'
 import { describe, expect, it } from 'vitest'
 import { parseSchema } from '../schema/parse'
-import { exportSchema, importSchema } from '.'
 
-const sql = (yaml: string, format: 'mysql' | 'postgres' | 'mssql' | 'oracle') => exportSchema(parseSchema(yaml), format, 'en')
+const sql = (yaml: string, format: 'mysql' | 'postgres' | 'mssql' | 'oracle') => exportSchema(parseSchema(yaml), format)
 
 describe('statements a database would refuse', () => {
   it.each(['mysql', 'postgres', 'mssql', 'oracle'] as const)('%s gets no foreign key between different types', (format) => {

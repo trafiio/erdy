@@ -46,14 +46,11 @@ for (const file of files(out).filter((name) => name.endsWith('.d.ts'))) {
   })
   writeFileSync(path, text)
 }
-// the declarations read the message keys from the locale files
-cpSync(join(src, 'i18n/locales'), join(out, 'i18n/locales'), { recursive: true, filter: (from) => !from.endsWith('.js') })
-
 const entry = (path) => ({ types: `./${path}.d.ts`, default: `./${path}.js` })
 const { private: _private, exports: _exports, ...published } = source
 writeFileSync(join(out, 'package.json'), `${JSON.stringify({
   ...published,
   engines: { node: '>=20' },
-  exports: { './convert': entry('convert/index'), './i18n': entry('i18n/index'), './*': entry('*') },
+  exports: { './convert': entry('convert/index'), './*': entry('*') },
 }, null, 2)}\n`)
 for (const name of ['README.md', 'LICENSE', 'NOTICE']) cpSync(join(pkg, name), join(out, name))

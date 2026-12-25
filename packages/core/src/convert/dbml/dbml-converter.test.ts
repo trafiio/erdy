@@ -1,5 +1,5 @@
+import { importSchema } from '../../../../../test/english'
 import { describe, expect, it } from 'vitest'
-import { importSchema } from '..'
 
 const SOURCE = `Table users as U {
   id int [pk]

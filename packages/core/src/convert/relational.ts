@@ -1,6 +1,6 @@
 // The relational form of a schema, shared by every exporter: relations become
 // foreign keys, unique constraints and junction tables.
-import type { Warn } from '../i18n'
+import type { Warn } from '../messages'
 import { isExpression, splitName } from '../schema/names'
 import type { Index, Ref, Schema, Table } from '../schema/model'
 import { hash, plainInteger, type ForeignKey, type End, type SqlColumn } from './sql/sql-types'

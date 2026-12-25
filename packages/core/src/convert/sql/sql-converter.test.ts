@@ -1,15 +1,16 @@
+import { toSql } from '../../../../../test/english'
 import { describe, it, expect } from 'vitest'
 import { parseSchema } from '../../schema/parse'
-import { toSql, DIALECTS, type Dialect } from '..'
-import { sample } from '../../schema/sample'
+import { DIALECTS, type Dialect } from '..'
+import { SAMPLE } from '../../schema/sample'
 
 const sql = (yaml: string, dialect: Dialect) => toSql(parseSchema(yaml), dialect).sql
 
 describe('toSql', () => {
-  it.each(Object.keys(DIALECTS) as Dialect[])('exports the example to %s without warnings', (d) => {
-    const out = toSql(parseSchema(sample('en')), d)
+  it.each(Object.keys(DIALECTS) as Dialect[])('exports the example to %s with only the warnings it needs', (d) => {
+    const out = toSql(parseSchema(SAMPLE), d)
     // DuckDB drops the two cascading deletes of the example
-    expect(out.warnings).toHaveLength(d === 'duckdb' ? 2 : 0)
+    expect(out.warnings).toHaveLength({ duckdb: 2, sqlite: 1 }[d as string] ?? 0)
     expect(out.sql.match(/CREATE TABLE/g)).toHaveLength(5)
     expect(out.sql.match(/FOREIGN KEY/g)).toHaveLength(4)
     // the index equal to the primary key is dropped; one-to-one adds UNIQUE

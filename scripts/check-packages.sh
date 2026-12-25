@@ -16,15 +16,15 @@ npm install --silent --no-audit --no-fund ./*.tgz
 
 cat > use.ts <<'TS'
 import { exportSchema, importSchema } from '@erdy/core/convert'
-import { translate, type MessageKey } from '@erdy/core/i18n'
+import { msg, type Code } from '@erdy/core/messages'
 import { parseFiles } from '@erdy/core/schema/include'
 import { parseSchema } from '@erdy/core/schema/parse'
 
 const schema = parseSchema('users:\n  id: serial pk\n')
 if (schema.errors.length) throw new Error('parse failed')
-if (!exportSchema(schema, 'prisma-postgres', 'en').text.includes('model users')) throw new Error('export failed')
-const key: MessageKey = 'parse.include'
-if (!translate('vi', key).includes('_include')) throw new Error('messages missing')
+if (!exportSchema(schema, 'prisma-postgres').text.includes('model users')) throw new Error('export failed')
+const code: Code = 'parse.include'
+if (msg(code).code !== code) throw new Error('messages missing')
 if (parseFiles('a.yml', () => 'a:\n  id: int\n').tables.length !== 1) throw new Error('include failed')
 const imported = await importSchema('Table users { id int [pk] }', 'dbml')
 if (!imported.yaml.includes('users')) throw new Error('import failed')
@@ -35,6 +35,6 @@ for resolution in nodenext bundler; do
   "$root/node_modules/.bin/tsc" --noEmit --strict --target es2022 --module "$module" --moduleResolution "$resolution" --types --lib es2023,dom use.ts
   echo "types ok ($resolution)"
 done
-sed 's/ as const//; s/, type MessageKey//; s/const key: MessageKey =/const key =/' use.ts > use.mjs
+sed 's/ as const//; s/, type Code//; s/const code: Code =/const code =/' use.ts > use.mjs
 node use.mjs
 node_modules/.bin/erdy check "$root/packages/cli/example/erdy.yml"

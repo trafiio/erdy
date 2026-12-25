@@ -1,5 +1,5 @@
 // Intermediate model: both readers produce it, writeYaml consumes it.
-import type { Warn } from '../../i18n'
+import type { Message, Warn } from '../../messages'
 import type { Actions, RelationOp } from '../../schema/model'
 
 export type Dialect = 'postgres' | 'mysql' | 'mariadb' | 'sqlite' | 'duckdb' | 'mssql' | 'oracle'
@@ -63,10 +63,10 @@ export interface ImportModel {
   groups?: Record<string, ImportGroup>
   project?: { name?: string; database?: string; note?: string }
   notes?: Record<string, string>
-  warnings: { warn: Warn; list: () => string[] }
+  warnings: { warn: Warn; list: () => Message[] }
 }
 
 export interface ImportResult {
   yaml: string
-  warnings: string[]
+  warnings: Message[]
 }

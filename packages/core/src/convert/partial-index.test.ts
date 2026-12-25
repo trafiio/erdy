@@ -1,5 +1,6 @@
+import { exportSchema, importSchema } from '../../../../test/english'
 import { describe, expect, it } from 'vitest'
-import { exportSchema, importSchema, type ExportFormat } from '.'
+import { type ExportFormat } from '.'
 import { parseSchema } from '../schema/parse'
 
 const yaml = `users:
@@ -11,7 +12,7 @@ const yaml = `users:
       where: deleted_at IS NULL
 `
 const schema = parseSchema(yaml)
-const run = (format: ExportFormat) => exportSchema(schema, format, 'en')
+const run = (format: ExportFormat) => exportSchema(schema, format)
 
 describe('partial index', () => {
   it('is read without making the column unique', () => {
@@ -75,7 +76,7 @@ describe('names inside SQL', () => {
 
   it.each([['postgres', '"order" > 0 AND "deletedAt"'], ['mysql', '`order` > 0 AND `deletedAt`'], ['mssql', '[order] > 0 AND [deletedAt]'], ['drizzle-mysql', '`order` > 0 AND `deletedAt`']] as const)(
     'are quoted for %s', (format, expected) => {
-      const { text } = exportSchema(names, format, 'en')
+      const { text } = exportSchema(names, format)
       expect(text.replaceAll('\\`', '`')).toContain(expected)
     })
 })

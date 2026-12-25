@@ -1,7 +1,7 @@
 // Renaming a table everywhere its name is written. Edits are made on the text,
 // so comments, order and layout of the files stay as they are.
 import { isMap, isScalar, isSeq, parseDocument, type Pair } from 'yaml'
-import { msg, type Message } from '../i18n'
+import { msg, type Message } from '../messages'
 import { quoteName, stripQuotes } from './names'
 
 export interface Edit {

@@ -1,8 +1,8 @@
+import { exportSchema } from '../english'
 // The Oracle script must run on a real server, given in ORACLE_URL as
 // password@host:port/service; it connects as SYSTEM.
 import oracledb from 'oracledb'
 import { describe, expect, it } from 'vitest'
-import { exportSchema } from '../../packages/core/src/convert'
 import { parseSchema } from '../../packages/core/src/schema/parse'
 import { valid } from './fixtures'
 
@@ -31,7 +31,7 @@ describe.skipIf(!url)('oracle', () => {
       await drop()
       for (const user of users) await db.execute(`CREATE USER ${user} IDENTIFIED BY "Erdy_test_1" QUOTA UNLIMITED ON users`)
       await db.execute('ALTER SESSION SET CURRENT_SCHEMA = ERDY')
-      for (const statement of statements(exportSchema(schema, 'oracle', 'en').text))
+      for (const statement of statements(exportSchema(schema, 'oracle').text))
         await db.execute(statement).catch((e: Error) => { throw new Error(`${e.message}\n${statement}`) })
       await drop()
     } finally {

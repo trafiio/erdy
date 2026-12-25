@@ -1,5 +1,5 @@
 import { parseDocument, LineCounter, isMap, isScalar, isSeq, type Document, type Node, type Pair, type ParsedNode, type YAMLMap } from 'yaml'
-import { msg, type Message } from '../i18n'
+import { msg, type Message } from '../messages'
 import { parseTypes, applyType, type ReportError } from './custom-types'
 import { parseColumn, takeActions } from './column'
 import { isExpression, stripQuotes } from './names'

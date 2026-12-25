@@ -2,7 +2,7 @@
 // these are warnings, not errors.
 import { lower, sameSet } from '../convert/relational'
 import { plainInteger, splitType } from '../convert/sql/sql-types'
-import { msg, type Message } from '../i18n'
+import { msg, type Message } from '../messages'
 import type { Schema } from './model'
 
 export function checkRelations(schema: Schema): Message[] {

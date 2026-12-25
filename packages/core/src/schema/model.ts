@@ -1,4 +1,4 @@
-import type { Message } from '../i18n'
+import type { Message } from '../messages'
 // Diagram model built from YAML; drawing and export read from it.
 
 /** many-to-one, one-to-many, one-to-one, many-to-many */

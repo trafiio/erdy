@@ -1,5 +1,5 @@
 import type { ForeignKey } from './sql-types'
-import type { Warn } from '../../i18n'
+import type { Warn } from '../../messages'
 import { splitName } from '../../schema/names'
 import type { BaseType } from './sql-types'
 import { SqlConverter, type IndexSpec } from './sql-converter'

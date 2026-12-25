@@ -1,9 +1,10 @@
+import { importSchema } from '../english'
 import { expect } from 'vitest'
-import { importSchema, type Dialect } from '../../packages/core/src/convert'
+import { type Dialect } from '../../packages/core/src/convert'
 import { parseSchema } from '../../packages/core/src/schema/parse'
 
 async function structure(script: string, dialect: Dialect) {
-  const { yaml } = await importSchema(script, dialect, 'en')
+  const { yaml } = await importSchema(script, dialect)
   const schema = parseSchema(yaml)
   expect(schema.errors).toEqual([])
   return {

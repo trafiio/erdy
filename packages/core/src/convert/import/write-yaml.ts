@@ -1,11 +1,11 @@
 import { Document, visit, isScalar, type Pair } from 'yaml'
-import type { MessageKey, Warn } from '../../i18n'
+import type { Warn } from '../../messages'
 import { parseColumn } from '../../schema/column'
 import { quoteName, splitName } from '../../schema/names'
 import type { ImportColumn, ImportModel, ImportResult } from './model'
 import { normalizeType } from './normalize-type'
 
-const clean = (name: string, renamed: MessageKey, warn: Warn) => {
+const clean = (name: string, renamed: 'import.renamedTable' | 'import.renamedColumn', warn: Warn) => {
   const out = name.replace(/\s+/g, ' ').trim().replace(/[.<>(),:"]+/g, '_')
   if (out !== name) warn(renamed, { from: name, to: out })
   return out

@@ -1,5 +1,6 @@
+import { exportSchema } from '../../../../../test/english'
 import { describe, expect, it } from 'vitest'
-import { EXPORT_FORMATS, exportSchema, type ExportFormat } from '..'
+import { EXPORT_FORMATS, type ExportFormat } from '..'
 import { parseSchema } from '../../schema/parse'
 
 const schema = parseSchema(`_types:
@@ -23,7 +24,7 @@ profiles:
 auth.logs:
   at: datetime = now()
 `)
-const out = (format: ExportFormat) => exportSchema(schema, format, 'en')
+const out = (format: ExportFormat) => exportSchema(schema, format)
 const formats = (Object.keys(EXPORT_FORMATS) as ExportFormat[]).filter((f) => /prisma|drizzle/.test(f))
 
 describe('ORM export', () => {

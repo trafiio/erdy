@@ -1,5 +1,5 @@
 // Tolerant DDL reader: keeps what matters to a diagram and skips the rest.
-import { createWarnings, type Locale } from '../../i18n'
+import { createWarnings } from '../../messages'
 import type { Actions } from '../../schema/model'
 import type { ImportColumn, ImportIndex, ImportModel, ImportRel, ImportTable } from '../import/model'
 import { Cursor } from './cursor'
@@ -148,11 +148,11 @@ function enumCheck(group: Cursor) {
   return { column: col.value, values: values.map((v) => v.tokens[0].value) }
 }
 
-export function readSql(source: string, syntax: SqlSyntax, locale: Locale): ImportModel {
+export function readSql(source: string, syntax: SqlSyntax): ImportModel {
   const enums = new Map<string, string[]>()
   const tables = new Map<string, ImportTable>()
   const rels: PendingRel[] = []
-  const warnings = createWarnings(locale)
+  const warnings = createWarnings()
 
   const all = statements(tokenize(source, syntax))
   // multi-database mysqldump: unqualified tables belong to the last USE

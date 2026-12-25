@@ -34,11 +34,11 @@ const rows = []
 for (const tables of sizes.length ? sizes : [500, 1000, 2000]) {
   const text = schema(tables)
   const parsed = parseSchema(text)
-  const sql = exportSchema(parsed, 'postgres', 'en').text
+  const sql = exportSchema(parsed, 'postgres').text
   rows.push({
     tables,
     'parse ms': await time(() => parseSchema(text)),
-    'export ms': await time(() => exportSchema(parsed, 'postgres', 'en')),
+    'export ms': await time(() => exportSchema(parsed, 'postgres')),
     'import ms': await time(() => importSchema(sql, 'postgres')),
     'diff ms': await time(() => diffSchemas(parsed, parsed)),
     'rename ms': await time(() => renameTable([{ name: 'erdy.yml', text }], 'table_0', 'renamed')),

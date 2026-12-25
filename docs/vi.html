@@ -325,11 +325,12 @@ _include:
 import { parseSchema } from '@erdy/core/schema/parse'
 
 const schema = parseSchema('users:\n  id: serial pk\n')
-const { text, warnings, filename } = exportSchema(schema, 'postgres', 'en')
+const { text, warnings, filename } = exportSchema(schema, 'postgres')
 
-const imported = await importSchema('CREATE TABLE a (id int PRIMARY KEY);', 'mysql', 'en')
+const imported = await importSchema('CREATE TABLE a (id int PRIMARY KEY);', 'mysql')
 </code></pre>
 <p>Luôn kiểm tra <code>schema.errors</code> trước khi dùng kết quả. <code>importSchema</code> trả về <code>{ yaml, warnings }</code>. Với nhiều file, <code>parseFiles(entry, read)</code> từ <code>@erdy/core/schema/include</code> nhận một hàm trả về nội dung của đường dẫn, hoặc <code>null</code>. <code>EXPORT_FORMATS</code> liệt kê tên và nhãn các định dạng.</p>
+<p>Thư viện không viết câu chữ nào cho người dùng. <code>schema.errors</code>, <code>warnings</code> và lỗi <code>CodedError</code> (trong <code>details</code>) chỉ mang mã và giá trị, ví dụ <code>{ code: 'export.fkType', params: { where } }</code>. Ứng dụng tự viết câu cho từng mã; <code>Code</code> trong <code>@erdy/core/messages</code> liệt kê mọi mã.</p>
 
 <h2 id="editor-schema">Gợi ý trong trình soạn của bạn</h2>
 <p>Thêm một trong các comment sau ở đầu file <code>.yml</code> để được gợi ý và kiểm tra cấu trúc khi gõ. VS Code cần extension YAML của Red Hat.</p>

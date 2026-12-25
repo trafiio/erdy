@@ -1,5 +1,5 @@
 import { isSerial, plainInteger } from '../sql/sql-types'
-import type { Warn } from '../../i18n'
+import type { Warn } from '../../messages'
 import { isExpression, splitName, unquote } from '../../schema/names'
 import type { Column, Schema, Table } from '../../schema/model'
 

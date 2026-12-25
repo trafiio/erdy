@@ -1,6 +1,5 @@
-import { LOCALES, translate, type Locale } from '../i18n'
-
-const BODY = `_types:
+/** The starter diagram, without the comments an application puts above it. */
+export const SAMPLE = `_types:
   post_status: [draft, published, archived]
   email: varchar(255)
 
@@ -30,9 +29,3 @@ tags:
   id: int pk
   name: string unique
 `
-
-/** The starter diagram, with its comment header in the given language. */
-export const sample = (locale: Locale) =>
-  `${translate(locale, 'sample.header').split('\n').map((line) => (line ? `# ${line}` : '')).join('\n')}\n${BODY}`
-
-export const isSample = (text: string) => (Object.keys(LOCALES) as Locale[]).some((locale) => sample(locale) === text)

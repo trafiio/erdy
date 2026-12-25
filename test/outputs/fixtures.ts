@@ -1,7 +1,6 @@
 import { readFileSync } from 'node:fs'
-import { LOCALES, type Locale } from '../../packages/core/src/i18n'
 import { parseSchema } from '../../packages/core/src/schema/parse'
-import { sample } from '../../packages/core/src/schema/sample'
+import { SAMPLE } from '../../packages/core/src/schema/sample'
 
 export interface Fixture {
   name: string
@@ -185,7 +184,7 @@ child:
 `,
 }
 
-const samples = (Object.keys(LOCALES) as Locale[]).map((locale) => ({ name: `sample-${locale}`, text: sample(locale) }))
+const samples = [{ name: 'sample', text: SAMPLE }]
 
 /** Tables and enums named after words of JavaScript, Prisma and Drizzle. */
 const words = ('async await break case catch class const continue debugger default delete do else enum export extends false finally for function '

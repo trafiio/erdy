@@ -325,11 +325,12 @@ _include:
 import { parseSchema } from '@erdy/core/schema/parse'
 
 const schema = parseSchema('users:\n  id: serial pk\n')
-const { text, warnings, filename } = exportSchema(schema, 'postgres', 'en')
+const { text, warnings, filename } = exportSchema(schema, 'postgres')
 
-const imported = await importSchema('CREATE TABLE a (id int PRIMARY KEY);', 'mysql', 'en')
+const imported = await importSchema('CREATE TABLE a (id int PRIMARY KEY);', 'mysql')
 </code></pre>
 <p>Always check <code>schema.errors</code> before using the result. <code>importSchema</code> returns <code>{ yaml, warnings }</code>. For several files, <code>parseFiles(entry, read)</code> from <code>@erdy/core/schema/include</code> takes a function that returns the text of a path, or <code>null</code>. <code>EXPORT_FORMATS</code> lists the format names and labels.</p>
+<p>The library writes no text for people. <code>schema.errors</code>, <code>warnings</code> and a thrown <code>CodedError</code> (in its <code>details</code>) carry a code and its values, such as <code>{ code: 'export.fkType', params: { where } }</code>. Write your own words for them; <code>Code</code> from <code>@erdy/core/messages</code> lists every code.</p>
 
 <h2 id="editor-schema">Autocomplete in your editor</h2>
 <p>Put one of these comments at the top of a <code>.yml</code> file to get suggestions and structure checks while typing. VS Code needs the YAML extension by Red Hat.</p>

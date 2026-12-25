@@ -1,4 +1,4 @@
-import type { Warn } from '../../i18n'
+import type { Warn } from '../../messages'
 import { quoteColumns } from '../expression'
 import { isExpression, unquote } from '../../schema/names'
 import type { Schema } from '../../schema/model'

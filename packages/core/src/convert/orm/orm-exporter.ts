@@ -1,4 +1,4 @@
-import { createWarnings, translate, type Locale, type Warn } from '../../i18n'
+import { createWarnings, type Warn } from '../../messages'
 import { splitName } from '../../schema/names'
 import type { ReferentialAction, Schema } from '../../schema/model'
 import { Exporter, type ExportResult } from '../converter'
@@ -75,12 +75,12 @@ export abstract class OrmExporter extends Exporter {
     return !this.lobKeys() && (isLob(column.kind.toUpperCase()) || column.kind === 'blob' || column.kind === 'json')
   }
 
-  export(schema: Schema, locale: Locale): ExportResult {
-    const warnings = createWarnings(locale)
+  export(schema: Schema): ExportResult {
+    const warnings = createWarnings()
     const model = this.model(schema, warnings.warn)
     const body = this.write(model, schema, warnings.warn)
     const { name = '', note = '' } = schema.project ?? {}
-    const about = [this.label, name, ...note.split('\n'), ...warnings.list().map((w) => translate(locale, 'note.prefix', { text: w }))]
+    const about = [this.label, name, ...note.split('\n')]
     const header = about.filter(Boolean).map((line) => `// ${line}`).join('\n')
     return { text: `${header}\n\n${body}\n`, warnings: warnings.list(), filename: this.filename }
   }

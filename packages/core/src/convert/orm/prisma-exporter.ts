@@ -1,4 +1,4 @@
-import type { MessageKey, Warn } from '../../i18n'
+import type { Code, Warn } from '../../messages'
 import { isExpression, unquote } from '../../schema/names'
 import type { Schema } from '../../schema/model'
 import { isConstraint, specialType } from '../relational'
@@ -170,7 +170,7 @@ export abstract class PrismaExporter extends OrmExporter {
         const indexed = index.columns.map((c) => t.columns.find((x) => x.name === c)!)
         const long = !this.lobKeys() && indexed.find((c) => isLob(c.kind.toUpperCase()) || c.kind === 'blob' || (c.array && !this.lists))
         if (long) {
-          warn('export.lobKey', { where: `${t.name}.${long.name}`, type: long.type, database: this.database })
+          warn('export.noIndex', { where: `${t.name}.${long.name}`, type: long.kind, database: this.database })
           continue
         }
         if (index.where) {
@@ -199,7 +199,7 @@ export abstract class PrismaExporter extends OrmExporter {
     // Prisma refuses a relation whose two sides differ in type
     const mismatch = relations.filter((r: Relation) => r.columns.some((c, i) => scalars.get(`${r.child.name}.${c}`) !== scalars.get(`${r.parent.name}.${r.references[i]}`)))
     if (mismatch.length) {
-      for (const r of mismatch) warn('export.prismaRelation' satisfies MessageKey, { where: `${r.child.name}(${r.columns.join(', ')})` })
+      for (const r of mismatch) warn('export.prismaRelation' satisfies Code, { where: `${r.child.name}(${r.columns.join(', ')})` })
       return this.write({ tables, relations: relations.filter((r) => !mismatch.includes(r)), name }, schema, warn)
     }
     if (tables.some((t) => t.records.length)) warn('export.ormRecords', { orm: 'Prisma' })

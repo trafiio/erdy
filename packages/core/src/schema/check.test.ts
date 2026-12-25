@@ -2,7 +2,7 @@ import { describe, expect, it } from 'vitest'
 import { checkRelations } from './check'
 import { parseSchema } from './parse'
 
-const check = (yaml: string) => checkRelations(parseSchema(yaml)).map((m) => m.key)
+const check = (yaml: string) => checkRelations(parseSchema(yaml)).map((m) => m.code)
 
 describe('checkRelations', () => {
   it('accepts keys of the same type, however long', () => {

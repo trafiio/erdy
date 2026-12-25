@@ -1,7 +1,7 @@
 // A schema split over several files with _include. The host reads the files;
 // this only resolves paths and merges what it is given.
 import { isMap, isScalar, isSeq, LineCounter, parseDocument, visit, YAMLMap, Pair, Scalar, type Document } from 'yaml'
-import { msg, type Message } from '../i18n'
+import { msg, type Message } from '../messages'
 import type { ReportError } from './custom-types'
 import { buildSchema, type Entry } from './parse'
 import type { ParseResult, SchemaError } from './model'

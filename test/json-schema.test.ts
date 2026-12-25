@@ -2,8 +2,7 @@ import { readFileSync } from 'node:fs'
 import Ajv from 'ajv'
 import { describe, expect, it } from 'vitest'
 import { parse } from 'yaml'
-import { LOCALES, type Locale } from '../packages/core/src/i18n'
-import { sample } from '@erdy/core/schema/sample'
+import { SAMPLE } from '@erdy/core/schema/sample'
 import { parseSchema } from '@erdy/core/schema/parse'
 
 const read = (path: string) => readFileSync(new URL(`../${path}`, import.meta.url), 'utf8')
@@ -18,7 +17,7 @@ const examples = ['docs/index.html', 'docs/zh.html', 'docs/vi.html'].flatMap((pa
 describe('erdy.schema.json', () => {
   it('accepts the starter diagram and every docs example', () => {
     expect(examples.length).toBeGreaterThan(30)
-    const all = [...examples, ...(Object.keys(LOCALES) as Locale[]).map((l) => ({ name: l, text: sample(l) }))]
+    const all = [...examples, { name: 'sample', text: SAMPLE }]
     for (const { name, text } of all) {
       validate(parse(text))
       expect(validate.errors ?? [], name).toEqual([])

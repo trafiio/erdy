@@ -5,7 +5,7 @@ import { applyEdits, renameTable, tableAt, type SourceFile } from './rename'
 const file = (text: string): SourceFile => ({ path: 'a.yml', text })
 const rename = (text: string, from: string, to: string) => {
   const result = renameTable([file(text)], from, to)
-  if ('error' in result) return result.error.key
+  if ('error' in result) return result.error.code
   return applyEdits(text, result.edits[0])
 }
 

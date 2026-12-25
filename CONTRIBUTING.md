@@ -14,8 +14,10 @@ npm run build
   enforces it.
 - What differs between databases goes in that database's converter or
   exporter class.
-- Code, comments and file names are in English; files are kebab-case. Messages
-  shown to users go in the locale files, in `en`, `zh` and `vi`.
+- Code, comments and file names are in English; files are kebab-case.
+- `packages/core` writes no text for people: it returns the codes of
+  `src/messages.ts`. The command line words them in its locale files, in `en`,
+  `zh` and `vi`.
 - A syntax change also updates `docs/` (all three languages) and
   `schema/erdy.schema.json`.
 - Commit messages: `<type>(<scope>): <subject>`, with a body that says why.

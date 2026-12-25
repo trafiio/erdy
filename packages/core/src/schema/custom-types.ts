@@ -1,5 +1,5 @@
 import { isMap, isScalar, isSeq } from 'yaml'
-import { msg, type Message } from '../i18n'
+import { msg, type Message } from '../messages'
 import { unquote } from './names'
 import type { Column } from './model'
 
