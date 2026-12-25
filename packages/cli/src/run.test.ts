@@ -138,6 +138,11 @@ describe('erdy diff', () => {
     expect(await cli(['diff', 'a.yml', 'b.yml'], files)).toMatchObject({ code: 0, out: '~ column t.id: type int → bigint\n+ column t.name' })
   })
 
+  it('prints values as written, one line for each change', async () => {
+    const texts = { 'a.yml': 't:\n  a: string\n', 'b.yml': 't:\n  a:\n    type: string = no\n    note: "one\\ntwo"\n' }
+    expect((await cli(['diff', 'a.yml', 'b.yml', '--lang', 'vi'], texts)).out).toBe('~ cột t.a: mặc định ∅ → no; ghi chú ∅ → one\\ntwo')
+  })
+
   it('says when nothing did', async () => {
     expect((await cli(['diff', 'a.yml', 'a.yml'], files)).out).toBe('No changes')
   })
