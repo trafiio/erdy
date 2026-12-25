@@ -88,6 +88,7 @@ posts:
 <p>导出时，下列名称会转换为各数据库对应的类型：</p>
 <p><code>int</code> <code>bigint</code> <code>smallint</code> <code>serial</code> <code>bigserial</code> （自增） <code>string</code> <code>varchar(n)</code> <code>char(n)</code> <code>text</code> <code>bool</code> <code>date</code> <code>time</code> <code>datetime</code> <code>timestamptz</code> <code>decimal(p,s)</code> <code>float</code> <code>real</code> <code>uuid</code> <code>json</code> <code>jsonb</code> <code>blob</code></p>
 <p>加 <code>[]</code> 表示数组，例如 <code>text[]</code>（PostgreSQL 原生支持，其他数据库用 JSON）。其他单个单词的类型按原样保留。</p>
+<p>仅部分数据库具有的类型也会保留：<code>tinyint</code>、<code>tinyint_unsigned</code>、<code>smallint_unsigned</code>、<code>int_unsigned</code>、<code>bigint_unsigned</code>、<code>serial_unsigned</code>、<code>bigserial_unsigned</code> 和 <code>varbinary(n)</code>。在其他数据库中写为最接近的类型。<code>datetime(3)</code> 保留精度。</p>
 
 <h2 id="relations">关系</h2>
 <div class="scroll"><table>
@@ -351,6 +352,7 @@ const imported = await importSchema('CREATE TABLE a (id int PRIMARY KEY);', 'mys
 <tr><td>Oracle</td><td>12c 及以上</td><td>不支持 <code>ON UPDATE</code> 和 <code>set-default</code>。schema 即用户，需先创建。</td></tr>
 <tr><td>SQL Server</td><td>—</td><td><code>restrict</code> 变为 <code>NO ACTION</code>。不接受成环或经两条路径到达同一张表的级联，导出时会去掉该键的动作。表达式索引会被省略。</td></tr>
 </table></div>
+<p>数据库必然拒绝的语句会被省略并给出警告：类型不同或指向非键列的外键，或建在无法索引类型上的索引。<code>erdy check</code> 可在导出前报告这类关系。Erdy 不认识的类型按原样写出，因为它可能来自扩展。</p>
 
 <h2 id="dbml">导入与 DBML</h2>
 <p><code>importSchema</code> 将 DBML，或 PostgreSQL、MySQL、MariaDB、SQLite、DuckDB、SQL Server、Oracle 的 <code>CREATE TABLE</code> 脚本转换为 Erdy YAML。请检查结果，尤其是类型和默认值。导出 <code>dbml</code> 可反向转换。</p>

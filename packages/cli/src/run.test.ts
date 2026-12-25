@@ -175,3 +175,11 @@ describe('erdy rename', () => {
       expect((await cli(['rename', 'db/erdy.yml', ...args], project)).code).toBe(2)
   })
 })
+
+describe('erdy check, relations a database would refuse', () => {
+  it('warns and still succeeds', async () => {
+    const { code, err } = await cli(['check', 'a.yml'], { 'a.yml': 'p:\n  id: int pk\nc:\n  a: string > p.id\n' })
+    expect(code).toBe(0)
+    expect(err).toContain('warning: c.a (string) refers to p.id (int)')
+  })
+})

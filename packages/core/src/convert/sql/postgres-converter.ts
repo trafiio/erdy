@@ -31,12 +31,37 @@ export class PostgresConverter extends SqlConverter {
     json: 'JSON',
     jsonb: 'JSONB',
     blob: 'BYTEA',
+    tinyint: 'SMALLINT',
+    tinyint_unsigned: 'SMALLINT',
+    smallint_unsigned: 'INTEGER',
+    int_unsigned: 'BIGINT',
+    bigint_unsigned: 'DECIMAL(20,0)',
+    serial_unsigned: 'BIGSERIAL',
+    bigserial_unsigned: 'BIGSERIAL',
+    varbinary: 'BYTEA',
   }
 
   protected readonly supportsArrays = true
   protected readonly createsEnumTypes = true
   protected readonly allowsLobKeys = true
   protected readonly indexTypes = ['hash', 'gin', 'gist', 'spgist', 'brin']
+
+  // bytea takes no length
+  protected sized(type: string, args: string, base: string) {
+    return base === 'varbinary' ? type : super.sized(type, args, base)
+  }
+
+  // json has no operators an index could use; jsonb does
+  protected canIndex(type: string) {
+    return type !== 'JSON'
+  }
+
+  // types of one family compare with each other
+  protected keyTypesMatch(child: string, parent: string) {
+    const family = (type: string) => (/^(SMALLINT|INTEGER|BIGINT|SERIAL|BIGSERIAL)$/.test(type) ? 'integer'
+      : /^(VARCHAR|TEXT)\b/.test(type) ? 'string' : /^DECIMAL/.test(type) ? 'decimal' : /^(REAL|DOUBLE)/.test(type) ? 'float' : type.replace(/\(.*\)/, ''))
+    return family(child) === family(parent) || (family(child) === 'integer' && family(parent) === 'decimal')
+  }
 
   protected keyExpression(expression: string) {
     return `(${expression})`

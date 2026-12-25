@@ -51,8 +51,8 @@
   "export.junction": "Quan hệ nhiều-nhiều {from} <> {to}: đã thêm bảng \"{table}\"",
   "export.emptyTable": "Bảng \"{table}\" chưa có cột nên được bỏ qua",
   "export.enumName": "Enum \"{name}\" trùng tên bảng, PostgreSQL không cho phép",
-  "export.lobKey": "{where}: kiểu {type} không làm khóa hoặc index được trong {database}",
-  "export.fkNotKey": "Khóa ngoại {where} trỏ tới {target}, cột này cần là pk hoặc unique",
+  "export.lobKey": "{where}: {database} không dùng được {type} trong khoá, nên cột được ghi là {sized}",
+  "export.fkNotKey": "{where}: {target} không phải khoá chính hoặc unique; đã bỏ khoá ngoại",
   "export.mssqlCascade": "{where}: SQL Server không cho cascade qua nhiều đường, đã bỏ ON DELETE/UPDATE (cần dùng trigger)",
   "export.oracleGrant": "Oracle: cấp quyền trước bước khóa ngoại: GRANT REFERENCES ON {table} TO <user chạy script>",
   "export.oracleSchema": "Oracle: schema là một user, hãy tạo user \"{name}\" và cấp quyền trước khi chạy",
@@ -98,5 +98,11 @@
   "export.sqliteIdentity": "{where}: SQLite chỉ tự tăng khóa chính số nguyên gồm một cột",
   "export.sqliteForeignKeys": "SQLite chỉ kiểm tra khóa ngoại khi bật PRAGMA foreign_keys = ON (Cloudflare D1 luôn bật)",
   "export.mysqlCrossSchema": "{where}: từ schema khác MySQL không tìm thấy \"{target}\", nên tên schema được viết thành tiền tố",
-  "export.noIndex": "{where}: {database} không đánh index được cột {type}; đã bỏ index hoặc ràng buộc unique"
+  "export.noIndex": "{where}: {database} không đánh index được cột {type}; đã bỏ index hoặc ràng buộc unique",
+  "import.lostIncrement": "Cột \"{column}\": {type} không tự tăng được; đã bỏ auto increment",
+  "export.fkMismatch": "{where}: {database} không liên kết được hai cột khác kiểu; đã bỏ khoá ngoại",
+  "export.ormType": "{where}: ở đây không có {type}; ghi thành {near}",
+  "check.fkType": "{where} ({type}) trỏ tới {target} ({targetType}); database yêu cầu cùng kiểu",
+  "check.fkNotKey": "{where} trỏ tới {target}, không phải khoá chính hoặc unique",
+  "export.oracleUnqualified": "{where}: từ schema này script không gọi tên được {target} (không có schema); đã bỏ khoá ngoại"
 }

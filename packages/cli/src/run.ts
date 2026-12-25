@@ -1,5 +1,6 @@
 import { parseArgs } from 'node:util'
 import { EXPORT_FORMATS, FORMATS, exportSchema, importSchema, isExportFormat, type ExportFormat } from '@erdy/core/convert'
+import { checkRelations } from '@erdy/core/schema/check'
 import { diffSchemas, type Change } from '@erdy/core/schema/diff'
 import { parseFiles, type ProjectResult } from '@erdy/core/schema/include'
 import { applyEdits, renameTable } from '@erdy/core/schema/rename'
@@ -137,6 +138,7 @@ export async function run(argv: string[], io: Io): Promise<number> {
   const schema = parseFiles(file, io.read)
   if (schema.errors.length) return report(schema, t, io)
   if (command === 'check') {
+    for (const warning of checkRelations(schema)) io.err(t('cli.warning', { text: t(warning) }))
     io.out(t('cli.ok', { tables: schema.tables.length, refs: schema.refs.length, files: schema.files.length }))
     return EXIT.ok
   }

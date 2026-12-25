@@ -1,4 +1,4 @@
-import type { BaseType } from '../sql/sql-types'
+import type { CommonType } from '../sql/sql-types'
 import { PrismaExporter, type PrismaType } from './prisma-exporter'
 import type { Column } from './orm-exporter'
 
@@ -11,7 +11,7 @@ export class PrismaPostgresExporter extends PrismaExporter {
   protected readonly uuidDefault = 'gen_random_uuid()'
   protected readonly indexTypes = { hash: 'Hash', gin: 'Gin', gist: 'Gist', spgist: 'SpGist', brin: 'Brin' }
 
-  protected readonly types: Record<BaseType, PrismaType> = {
+  protected readonly types: Record<CommonType, PrismaType> = {
     int: ['Int'],
     bigint: ['BigInt'],
     smallint: ['Int', 'SmallInt'],

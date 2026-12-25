@@ -88,6 +88,7 @@ posts:
 <p>Khi xuất, các tên sau được đổi theo từng database:</p>
 <p><code>int</code> <code>bigint</code> <code>smallint</code> <code>serial</code> <code>bigserial</code> (tự tăng) <code>string</code> <code>varchar(n)</code> <code>char(n)</code> <code>text</code> <code>bool</code> <code>date</code> <code>time</code> <code>datetime</code> <code>timestamptz</code> <code>decimal(p,s)</code> <code>float</code> <code>real</code> <code>uuid</code> <code>json</code> <code>jsonb</code> <code>blob</code></p>
 <p>Thêm <code>[]</code> để khai báo mảng, ví dụ <code>text[]</code> (PostgreSQL hỗ trợ sẵn, database khác dùng JSON). Các kiểu một từ khác được giữ nguyên.</p>
+<p>Các kiểu chỉ một số database có cũng được giữ: <code>tinyint</code>, <code>tinyint_unsigned</code>, <code>smallint_unsigned</code>, <code>int_unsigned</code>, <code>bigint_unsigned</code>, <code>serial_unsigned</code>, <code>bigserial_unsigned</code> và <code>varbinary(n)</code>. Ở database khác chúng thành kiểu gần nhất. <code>datetime(3)</code> giữ nguyên độ chính xác.</p>
 
 <h2 id="relations">Quan hệ</h2>
 <div class="scroll"><table>
@@ -351,6 +352,7 @@ const imported = await importSchema('CREATE TABLE a (id int PRIMARY KEY);', 'mys
 <tr><td>Oracle</td><td>12c trở lên</td><td>Không có <code>ON UPDATE</code> và <code>set-default</code>. Schema là một user, hãy tạo trước.</td></tr>
 <tr><td>SQL Server</td><td>—</td><td><code>restrict</code> thành <code>NO ACTION</code>. Không nhận cascade tạo thành vòng hoặc tới một bảng theo hai đường, nên bản xuất bỏ hành động của khóa đó. Index theo biểu thức bị bỏ.</td></tr>
 </table></div>
+<p>Câu lệnh mà database chắc chắn từ chối sẽ được bỏ ra kèm cảnh báo: khoá ngoại giữa hai kiểu khác nhau hoặc trỏ vào cột không phải khoá, hay index trên kiểu không đánh index được. <code>erdy check</code> báo các quan hệ này trước khi xuất. Kiểu Erdy không biết được ghi nguyên văn, vì có thể nó đến từ một extension.</p>
 
 <h2 id="dbml">Nhập và DBML</h2>
 <p><code>importSchema</code> chuyển DBML hoặc script <code>CREATE TABLE</code> của PostgreSQL, MySQL, MariaDB, SQLite, DuckDB, SQL Server, Oracle sang YAML của Erdy. Hãy xem lại kết quả, nhất là kiểu và giá trị mặc định. Xuất định dạng <code>dbml</code> để chuyển chiều ngược lại.</p>

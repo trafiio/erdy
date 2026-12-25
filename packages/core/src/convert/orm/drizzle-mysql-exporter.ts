@@ -1,5 +1,5 @@
 import type { Warn } from '../../i18n'
-import type { BaseType } from '../sql/sql-types'
+import type { CommonType } from '../sql/sql-types'
 import { DrizzleExporter, type DrizzleType } from './drizzle-exporter'
 import type { Column, Table } from './orm-exporter'
 
@@ -21,7 +21,7 @@ export class DrizzleMysqlExporter extends DrizzleExporter {
   protected readonly nowDefault = 'CURRENT_TIMESTAMP'
   protected readonly unsupportedActions = ['set default'] as const
 
-  protected readonly types: Record<BaseType, DrizzleType> = {
+  protected readonly types: Record<CommonType, DrizzleType> = {
     int: { fn: 'int', value: 'number' },
     bigint: { fn: 'bigint', options: "mode: 'number'", value: 'number' },
     smallint: { fn: 'smallint', value: 'number' },

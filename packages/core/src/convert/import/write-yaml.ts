@@ -11,6 +11,8 @@ const clean = (name: string, renamed: MessageKey, warn: Warn) => {
   return out
 }
 
+const SERIAL: Record<string, string> = { int: 'serial', bigint: 'bigserial', int_unsigned: 'serial_unsigned', bigint_unsigned: 'bigserial_unsigned' }
+
 /** Intermediate model to YAML. */
 export function writeYaml({ enums, tables, rels, groups = {}, project, notes = {}, warnings }: ImportModel): ImportResult {
   for (const t of tables) {
@@ -44,7 +46,11 @@ export function writeYaml({ enums, tables, rels, groups = {}, project, notes = {
     for (const c of t.columns.values()) {
       const { type: normal, lossy } = c.enumType ? { type: c.enumType, lossy: false } : normalizeType(c.type || 'string')
       let type = normal
-      if (c.increment && (type === 'int' || type === 'bigint')) type = type === 'int' ? 'serial' : 'bigserial'
+      if (c.increment) {
+        const serial = SERIAL[type]
+        if (serial) type = serial
+        else if (!/serial/.test(type)) warnings.warn('import.lostIncrement', { column: `${t.name}.${c.name}`, type })
+      }
       if (lossy) warnings.warn('import.typeRewritten', { from: c.type, to: type })
       const checks = c.checks ?? []
       body[c.label!] = columnValue({ ...c, type, check: checks.length > 1 ? checks.map((x) => `(${x})`).join(' AND ') : checks[0] })

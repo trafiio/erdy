@@ -51,8 +51,8 @@
   "export.junction": "多对多关系 {from} <> {to}：已添加表“{table}”",
   "export.emptyTable": "表“{table}”没有列，已跳过",
   "export.enumName": "枚举“{name}”与表同名，PostgreSQL 不允许",
-  "export.lobKey": "{where}：{type} 类型在 {database} 中不能作为键或索引",
-  "export.fkNotKey": "外键 {where} 指向 {target}，该列应为主键或唯一",
+  "export.lobKey": "{where}：{database} 不能在键中使用 {type}，该列写为 {sized}",
+  "export.fkNotKey": "{where}：{target} 不是主键或唯一列；已省略外键",
   "export.mssqlCascade": "{where}：SQL Server 不允许多条级联路径，已去除 ON DELETE/UPDATE（需用触发器）",
   "export.oracleGrant": "Oracle：创建外键前请先执行 GRANT REFERENCES ON {table} TO <执行脚本的用户>",
   "export.oracleSchema": "Oracle：schema 即用户，请先创建用户“{name}”并授权",
@@ -98,5 +98,11 @@
   "export.sqliteIdentity": "{where}：SQLite 只能对单列整数主键自增",
   "export.sqliteForeignKeys": "SQLite 仅在 PRAGMA foreign_keys = ON 时检查外键（Cloudflare D1 始终开启）",
   "export.mysqlCrossSchema": "{where}：MySQL 无法从其他 schema 找到 \"{target}\"，因此 schema 名改写为表名前缀",
-  "export.noIndex": "{where}：{database} 无法在 {type} 列上建索引；已省略该索引或唯一约束"
+  "export.noIndex": "{where}：{database} 无法在 {type} 列上建索引；已省略该索引或唯一约束",
+  "import.lostIncrement": "列 \"{column}\"：{type} 无法自增；已去掉自增",
+  "export.fkMismatch": "{where}：{database} 无法关联类型不同的列；已省略外键",
+  "export.ormType": "{where}：此处没有 {type}；写为 {near}",
+  "check.fkType": "{where}（{type}）引用 {target}（{targetType}）；数据库要求类型一致",
+  "check.fkNotKey": "{where} 引用的 {target} 不是主键或唯一列",
+  "export.oracleUnqualified": "{where}：脚本无法从该架构指向没有架构的 {target}；已省略外键"
 }

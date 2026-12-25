@@ -1,4 +1,4 @@
-import type { BaseType } from '../sql/sql-types'
+import type { CommonType } from '../sql/sql-types'
 import { PrismaExporter, type PrismaType } from './prisma-exporter'
 
 export class PrismaMssqlExporter extends PrismaExporter {
@@ -11,7 +11,7 @@ export class PrismaMssqlExporter extends PrismaExporter {
   protected readonly singleCascadePath = true
   protected readonly unsupportedActions = ['restrict'] as const
 
-  protected readonly types: Record<BaseType, PrismaType> = {
+  protected readonly types: Record<CommonType, PrismaType> = {
     int: ['Int'],
     bigint: ['BigInt'],
     smallint: ['Int', 'SmallInt'],

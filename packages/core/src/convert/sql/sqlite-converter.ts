@@ -34,6 +34,14 @@ export class SqliteConverter extends SqlConverter {
     json: 'TEXT',
     jsonb: 'TEXT',
     blob: 'BLOB',
+    tinyint: 'INTEGER',
+    tinyint_unsigned: 'INTEGER',
+    smallint_unsigned: 'INTEGER',
+    int_unsigned: 'INTEGER',
+    bigint_unsigned: 'INTEGER',
+    serial_unsigned: 'INTEGER',
+    bigserial_unsigned: 'INTEGER',
+    varbinary: 'BLOB',
   }
 
   protected readonly checksEnums = true
@@ -60,6 +68,15 @@ export class SqliteConverter extends SqlConverter {
 
   protected quote(name: string) {
     return `"${name.replaceAll('"', '""')}"`
+  }
+
+  // any column can reference any other
+  protected keyTypesMatch() {
+    return true
+  }
+
+  protected sized(type: string, args: string, base: string) {
+    return ['datetime', 'timestamptz', 'time', 'varbinary'].includes(base) ? type : super.sized(type, args, base)
   }
 
   protected scalarEnumType() {

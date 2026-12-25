@@ -88,6 +88,7 @@ posts:
 <p>These names are translated for each database on export:</p>
 <p><code>int</code> <code>bigint</code> <code>smallint</code> <code>serial</code> <code>bigserial</code> (auto increment) <code>string</code> <code>varchar(n)</code> <code>char(n)</code> <code>text</code> <code>bool</code> <code>date</code> <code>time</code> <code>datetime</code> <code>timestamptz</code> <code>decimal(p,s)</code> <code>float</code> <code>real</code> <code>uuid</code> <code>json</code> <code>jsonb</code> <code>blob</code></p>
 <p>Add <code>[]</code> for an array, such as <code>text[]</code> (native in PostgreSQL, JSON elsewhere). Any other one-word type is kept as written.</p>
+<p>Types only some databases have are kept as well: <code>tinyint</code>, <code>tinyint_unsigned</code>, <code>smallint_unsigned</code>, <code>int_unsigned</code>, <code>bigint_unsigned</code>, <code>serial_unsigned</code>, <code>bigserial_unsigned</code> and <code>varbinary(n)</code>. Elsewhere they become the nearest type. <code>datetime(3)</code> keeps its precision.</p>
 
 <h2 id="relations">Relationships</h2>
 <div class="scroll"><table>
@@ -351,6 +352,7 @@ const imported = await importSchema('CREATE TABLE a (id int PRIMARY KEY);', 'mys
 <tr><td>Oracle</td><td>12c or later</td><td>No <code>ON UPDATE</code> and no <code>set-default</code>. A schema is a user, so create it first.</td></tr>
 <tr><td>SQL Server</td><td>—</td><td><code>restrict</code> becomes <code>NO ACTION</code>. It rejects cascades that form a cycle or reach a table by two paths, so the export drops the action from such a key. Expression indexes are left out.</td></tr>
 </table></div>
+<p>A statement the database would refuse is left out, with a warning: a foreign key between different types or onto columns that are no key, or an index on a type that cannot be indexed. <code>erdy check</code> reports such relationships before you export. A type Erdy does not know is written as it is, since it may come from an extension.</p>
 
 <h2 id="dbml">Import and DBML</h2>
 <p><code>importSchema</code> converts DBML or <code>CREATE TABLE</code> scripts from PostgreSQL, MySQL, MariaDB, SQLite, DuckDB, SQL Server or Oracle into Erdy YAML. Review the result, especially types and defaults. Export with <code>dbml</code> to go the other way.</p>
