@@ -282,6 +282,11 @@ users:
 erdy export erdy.yml --format postgres -o schema.sql
 erdy export erdy.yml -f prisma-postgres -o prisma/schema.prisma
 </code></pre>
+<p>SQL and DBML can be imported too. To start from an existing database, dump its structure and import the file; the command never connects to a database.</p>
+<pre><code>pg_dump --schema-only mydb &gt; dump.sql          # mysqldump --no-data mydb, sqlite3 app.db .schema
+erdy import dump.sql --format postgres -o erdy.yml
+</code></pre>
+<p>Import sources: <code>postgres</code>, <code>mysql</code>, <code>mariadb</code>, <code>sqlite</code>, <code>duckdb</code>, <code>oracle</code>, <code>mssql</code>, <code>dbml</code>.</p>
 <div class="scroll"><table>
 <tr><th>Option</th><th>Meaning</th></tr>
 <tr><td><code>-f</code>, <code>--format</code></td><td>What to write</td></tr>

@@ -4,7 +4,7 @@ import { run } from './run'
 
 const { LC_ALL, LC_MESSAGES, LANG } = process.env
 
-process.exitCode = run(process.argv.slice(2), {
+process.exitCode = await run(process.argv.slice(2), {
   read: (path) => {
     try {
       return readFileSync(path, 'utf8')

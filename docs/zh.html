@@ -282,6 +282,11 @@ users:
 erdy export erdy.yml --format postgres -o schema.sql
 erdy export erdy.yml -f prisma-postgres -o prisma/schema.prisma
 </code></pre>
+<p>也可以导入 SQL 和 DBML。要从现有数据库开始，先导出其结构再导入该文件；命令不会连接数据库。</p>
+<pre><code>pg_dump --schema-only mydb &gt; dump.sql          # mysqldump --no-data mydb, sqlite3 app.db .schema
+erdy import dump.sql --format postgres -o erdy.yml
+</code></pre>
+<p>导入来源: <code>postgres</code>, <code>mysql</code>, <code>mariadb</code>, <code>sqlite</code>, <code>duckdb</code>, <code>oracle</code>, <code>mssql</code>, <code>dbml</code>.</p>
 <div class="scroll"><table>
 <tr><th>选项</th><th>含义</th></tr>
 <tr><td><code>-f</code>, <code>--format</code></td><td>输出格式</td></tr>

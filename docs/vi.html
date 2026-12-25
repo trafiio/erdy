@@ -282,6 +282,11 @@ users:
 erdy export erdy.yml --format postgres -o schema.sql
 erdy export erdy.yml -f prisma-postgres -o prisma/schema.prisma
 </code></pre>
+<p>Cũng nhập được SQL và DBML. Để bắt đầu từ database có sẵn, xuất cấu trúc ra file rồi nhập file đó; lệnh không kết nối tới database.</p>
+<pre><code>pg_dump --schema-only mydb &gt; dump.sql          # mysqldump --no-data mydb, sqlite3 app.db .schema
+erdy import dump.sql --format postgres -o erdy.yml
+</code></pre>
+<p>Nguồn nhập: <code>postgres</code>, <code>mysql</code>, <code>mariadb</code>, <code>sqlite</code>, <code>duckdb</code>, <code>oracle</code>, <code>mssql</code>, <code>dbml</code>.</p>
 <div class="scroll"><table>
 <tr><th>Tùy chọn</th><th>Ý nghĩa</th></tr>
 <tr><td><code>-f</code>, <code>--format</code></td><td>Định dạng cần ghi</td></tr>

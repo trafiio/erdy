@@ -1,5 +1,5 @@
 import { parseArgs } from 'node:util'
-import { EXPORT_FORMATS, exportSchema, isExportFormat } from '@erdy/core/convert'
+import { EXPORT_FORMATS, FORMATS, exportSchema, importSchema, isExportFormat, type ExportFormat } from '@erdy/core/convert'
 import { parseFiles, type ProjectResult } from '@erdy/core/schema/include'
 import { version } from '../package.json'
 import { resolveLocale, translator, type Translate } from './i18n'
@@ -25,9 +25,12 @@ const OPTIONS = {
   version: { type: 'boolean', short: 'v' },
 } as const
 
+type SourceFormat = keyof typeof FORMATS
+const isSourceFormat = (value: string): value is SourceFormat => Object.hasOwn(FORMATS, value)
+
 const parse = (argv: string[]) => parseArgs({ args: argv, options: OPTIONS, allowPositionals: true })
 
-export function run(argv: string[], io: Io): number {
+export async function run(argv: string[], io: Io): Promise<number> {
   let args: ReturnType<typeof parse>
   try {
     args = parse(argv)
@@ -39,24 +42,53 @@ export function run(argv: string[], io: Io): number {
   const locale = resolveLocale(values.lang ?? null, io.languages)
   const t = translator(locale)
   const formats = Object.keys(EXPORT_FORMATS).join(', ')
+  const sources = Object.keys(FORMATS).join(', ')
 
   if (values.version) {
     io.out(version)
     return EXIT.ok
   }
   if (values.help || !command) {
-    io.out(t('cli.usage', { formats }))
+    io.out(t('cli.usage', { formats, sources }))
     return values.help ? EXIT.ok : EXIT.usage
   }
   const usage = (message: string) => {
     io.err(message)
     return EXIT.usage
   }
-  if (command !== 'check' && command !== 'export') return usage(t('cli.unknownCommand', { command }))
+  if (command !== 'check' && command !== 'export' && command !== 'import') return usage(t('cli.unknownCommand', { command }))
   if (!file || rest.length) return usage(t('cli.needsFile'))
   const format = values.format ?? ''
   if (command === 'export' && !isExportFormat(format)) return usage(t('cli.needsFormat', { formats }))
-  if (io.read(file) == null) return usage(t('cli.cannotRead', { path: file }))
+  if (command === 'import' && !isSourceFormat(format)) return usage(t('cli.needsFormat', { formats: sources }))
+  const source = io.read(file)
+  if (source == null) return usage(t('cli.cannotRead', { path: file }))
+
+  /** To the screen, or to the file of --output. */
+  const deliver = (text: string, warnings: string[]) => {
+    for (const warning of warnings) io.err(t('cli.warning', { text: warning }))
+    if (!values.output) {
+      io.out(text.replace(/\n$/, ''))
+      return EXIT.ok
+    }
+    try {
+      io.write(values.output, text)
+    } catch (e) {
+      return usage(t('cli.cannotWrite', { path: values.output, reason: (e as Error).message }))
+    }
+    io.err(t('cli.written', { path: values.output }))
+    return EXIT.ok
+  }
+
+  if (command === 'import') {
+    try {
+      const { yaml, warnings } = await importSchema(source, format as SourceFormat, locale)
+      return deliver(yaml, warnings)
+    } catch (e) {
+      io.err(`${file}: ${(e as Error).message}`)
+      return EXIT.invalid
+    }
+  }
 
   const schema = parseFiles(file, io.read)
   if (schema.errors.length) return report(schema, t, io)
@@ -65,20 +97,8 @@ export function run(argv: string[], io: Io): number {
     return EXIT.ok
   }
 
-  if (!isExportFormat(format)) return EXIT.usage
-  const { text, warnings } = exportSchema(schema, format, locale)
-  for (const warning of warnings) io.err(t('cli.warning', { text: warning }))
-  if (!values.output) {
-    io.out(text.replace(/\n$/, ''))
-    return EXIT.ok
-  }
-  try {
-    io.write(values.output, text)
-  } catch (e) {
-    return usage(t('cli.cannotWrite', { path: values.output, reason: (e as Error).message }))
-  }
-  io.err(t('cli.written', { path: values.output }))
-  return EXIT.ok
+  const { text, warnings } = exportSchema(schema, format as ExportFormat, locale)
+  return deliver(text, warnings)
 }
 
 /** "file:line: message", which editors and CI logs turn into links. */

@@ -1,5 +1,5 @@
 {
-  "cli.usage": "Cách dùng:\n  erdy check <file>\n  erdy export <file> --format <định dạng> [-o <file xuất>]\n\nĐịnh dạng: {formats}\n\nTùy chọn:\n  -f, --format <định dạng>  nội dung cần xuất\n  -o, --output <đường dẫn>  ghi ra file thay vì màn hình\n      --lang <en|zh|vi>     ngôn ngữ thông báo\n  -h, --help\n  -v, --version\n\nMã thoát: 0 ổn, 1 schema có lỗi, 2 dùng sai hoặc không đọc được file.",
+  "cli.usage": "Cách dùng:\n  erdy check <file>\n  erdy export <file> --format <định dạng> [-o <file xuất>]\n  erdy import <file> --format <định dạng> [-o <file xuất>]\n\nĐịnh dạng: {formats}\nNguồn: {sources}\n\nTùy chọn:\n  -f, --format <định dạng>  định dạng cần xuất (export) hoặc đọc (import)\n  -o, --output <đường dẫn>  ghi ra file thay vì màn hình\n      --lang <en|zh|vi>     ngôn ngữ thông báo\n  -h, --help\n  -v, --version\n\nMã thoát: 0 ổn, 1 dữ liệu vào có lỗi, 2 dùng sai hoặc không đọc được file.",
   "cli.unknownCommand": "Không có lệnh \"{command}\"",
   "cli.needsFile": "Cần chỉ ra một file schema",
   "cli.needsFormat": "--format phải là một trong: {formats}",
