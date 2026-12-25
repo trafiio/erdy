@@ -173,6 +173,10 @@ export abstract class PrismaExporter extends OrmExporter {
           warn('export.lobKey', { where: `${t.name}.${long.name}`, type: long.type, database: this.database })
           continue
         }
+        if (index.where) {
+          warn(index.unique ? 'export.partialUnique' : 'export.partialIndex', { table: t.name, database: 'Prisma' })
+          if (index.unique) continue
+        }
         const label = text(index.name ?? name(index.unique ? 'uq' : 'idx', t.short, ...index.columns))
         const wanted = specialType(index)
         const type = wanted && this.supportsIndex(wanted, indexed) ? this.indexTypes[wanted] : undefined

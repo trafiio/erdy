@@ -28,6 +28,7 @@
   <a href="#partials">Khối dùng lại</a>
   <a href="#aliases">Alias bảng và tên có dấu cách</a>
   <a href="#expression-indexes">Index biểu thức và loại index</a>
+  <a href="#partial-indexes">Partial index</a>
   <a href="#records">Dữ liệu mẫu</a>
   <a href="#notes-project">Ghi chú dán và thông tin dự án</a>
   <a href="#orm">Prisma và Drizzle</a>
@@ -225,6 +226,18 @@ order notes:
       type: gin
 </code></pre>
 <p>PostgreSQL có <code>hash</code>, <code>gin</code>, <code>gist</code>, <code>spgist</code>, <code>brin</code>; MySQL có <code>hash</code>, <code>fulltext</code>, <code>spatial</code>; Oracle có <code>bitmap</code>. Database không có loại đó sẽ viết index thường và báo lại. Xuất SQL Server bỏ index biểu thức.</p>
+
+<h2 id="partial-indexes">Partial index</h2>
+<p><code>where</code> giới hạn index vào các dòng thoả một điều kiện SQL. Cách dùng phổ biến: giá trị duy nhất giữa các dòng chưa bị xoá mềm.</p>
+<pre data-yaml><code>users:
+  id: int pk
+  email: string
+  deleted_at: datetime?
+  _indexes:
+    - unique: [email]
+      where: deleted_at IS NULL
+</code></pre>
+<p>PostgreSQL, SQLite, SQL Server và Drizzle cho PostgreSQL ghi điều kiện này. Các đích khác không có partial index: unique index bị bỏ kèm cảnh báo, vì áp trên mọi dòng sẽ từ chối dữ liệu hợp lệ; index thường được ghi trên mọi dòng.</p>
 
 <h2 id="records">Dữ liệu mẫu</h2>
 <p><code>_records</code> liệt kê các dòng dạng cột và giá trị. Cột không ghi sẽ lấy giá trị mặc định. Xuất SQL tạo câu <code>INSERT</code>.</p>

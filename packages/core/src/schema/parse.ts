@@ -120,7 +120,7 @@ export function buildSchema(entryList: Entry[], errors: SchemaError[], at: Repor
     if (!isSeq(node)) return at(node, msg('parse.indexesList'))
     for (const item of node.items) {
       // a null column is a non-string item, reported below
-      let index: { columns: (string | null)[]; unique: boolean; name?: string; type?: string } | null = null
+      let index: { columns: (string | null)[]; unique: boolean; name?: string; type?: string; where?: string } | null = null
       if (isSeq(item)) index = { columns: listOf(item)!, unique: false }
       else if (isScalar(item) && item.value != null) index = { columns: [String(item.value)], unique: false }
       else if (isMap(item)) {
@@ -128,9 +128,9 @@ export function buildSchema(entryList: Entry[], errors: SchemaError[], at: Repor
         const short = get('unique')
         const columns = get('columns') ?? (isScalar(short) && typeof short.value === 'boolean' ? null : short)
         const list = isSeq(columns) ? listOf(columns) : textOf(columns) && [textOf(columns)]
-        const unknown = (item.items as AnyPair[]).map(keyOf).filter((k) => !['columns', 'unique', 'name', 'type'].includes(k))
+        const unknown = (item.items as AnyPair[]).map(keyOf).filter((k) => !['columns', 'unique', 'name', 'type', 'where'].includes(k))
         if (list && !unknown.length)
-          index = { columns: list, unique: !!short && short.value !== false, name: textOf(get('name')) ?? undefined, type: textOf(get('type'))?.toLowerCase() }
+          index = { columns: list, unique: !!short && short.value !== false, name: textOf(get('name')) ?? undefined, type: textOf(get('type'))?.toLowerCase(), where: textOf(get('where'))?.trim() || undefined }
       }
       if (!index?.columns.length || index.columns.includes(null))
         at(item, msg('parse.indexShape'))

@@ -3,7 +3,7 @@ import { createWarnings, type Locale } from '../../i18n'
 import type { Actions } from '../../schema/model'
 import type { ImportColumn, ImportIndex, ImportModel, ImportRel, ImportTable } from '../import/model'
 import { Cursor } from './cursor'
-import { statements, tokenize, type Lexicon } from './tokenize'
+import { statements, tokenize, type Lexicon, type Token } from './tokenize'
 
 export interface SchemaLookup {
   table: (parts: string[]) => ImportTable | undefined
@@ -47,6 +47,14 @@ function actions(c: Cursor) {
   return out
 }
 
+/** What a script creates that a diagram has no place for. */
+function skippedObject(c: Cursor) {
+  // MySQL writes DEFINER=user@host and other clauses before the keyword
+  const head = c.tokens.slice(c.i, c.i + 12).map((t) => t.up)
+  if (['TABLE', 'INDEX', 'TYPE'].includes(head[0])) return undefined
+  return head.find((w) => ['VIEW', 'TRIGGER', 'FUNCTION', 'PROCEDURE'].includes(w))
+}
+
 /** Reads exactly one expression (for DEFAULT). */
 function expression(c: Cursor) {
   const start = c.i
@@ -84,6 +92,31 @@ function normalizeDefault(raw: string, type: string): string | null {
     if (flag) return flag
   }
   return value
+}
+
+function closing(tokens: Token[]) {
+  let depth = 0
+  return tokens.findIndex((t) => (t.up === '(' ? depth++ : t.up === ')' ? depth-- : 1) && depth === 0)
+}
+
+/** At the top level only. */
+function split(tokens: Token[], word: string) {
+  const out: Token[][] = [[]]
+  let depth = 0
+  for (const t of tokens) {
+    if (t.up === '(') depth++
+    else if (t.up === ')') depth--
+    if (depth === 0 && t.up === word) out.push([])
+    else out.at(-1)!.push(t)
+  }
+  return out
+}
+
+function skipsNullKey(tokens: Token[], columns: string[]) {
+  let term = tokens
+  while (term[0]?.up === '(' && closing(term) === term.length - 1) term = term.slice(1, -1)
+  const [column, ...rest] = term
+  return rest.map((t) => t.up).join(' ') === 'IS NOT NULL' && columns.some((c) => c.toLowerCase() === column.value.toLowerCase())
 }
 
 /** CHECK (col IN ('a','b')) is how Oracle and SQL Server emulate enums. */
@@ -285,6 +318,24 @@ export function readSql(source: string, syntax: SqlSyntax, locale: Locale): Impo
     }
   }
 
+  /** WHERE of a partial index, without the parts that only skip NULL keys of a unique one. */
+  function condition(c: Cursor, columns: string[], unique: boolean) {
+    while (!c.done && c.peek() !== 'WHERE') if (c.peek() === '(') c.group()
+    else c.next()
+    if (!c.take('WHERE')) return undefined
+    const start = c.i
+    while (!c.done && !(c.peek() === 'WITH' && c.peek(1) === '(') && c.peek() !== 'ON') if (c.peek() === '(') c.group()
+    else c.next()
+    let tokens = c.tokens.slice(start, c.i)
+    while (tokens[0]?.up === '(' && closing(tokens) === tokens.length - 1) tokens = tokens.slice(1, -1)
+    if (!tokens.length) return undefined
+    // a unique index already lets NULL keys repeat, except in SQL Server, whose export adds this back
+    const terms = split(tokens, 'AND')
+    const kept = unique && split(tokens, 'OR').length === 1 ? terms.filter((t) => !skipsNullKey(t, columns)) : terms
+    if (!kept.length) return undefined
+    return kept.map((t) => portable(new Cursor(t, c.source))).join(' AND ')
+  }
+
   function createIndex(c: Cursor, unique: boolean) {
     c.take('CONCURRENTLY')
     c.take('IF', 'NOT', 'EXISTS')
@@ -298,7 +349,9 @@ export function readSql(source: string, syntax: SqlSyntax, locale: Locale): Impo
     const cols = columnList(group)
     if (cols.some((x) => !x.simple || !column(table, x.name))) return void warnings.warn('import.expressionIndex', { table: table.name })
     const list = cols.map((x) => x.name)
-    if (unique) addUnique(table, list, list.length > 1 ? name : undefined)
+    const where = condition(c, list, unique)
+    if (where) table.indexes.push({ columns: list, unique: unique || undefined, name, where })
+    else if (unique) addUnique(table, list, list.length > 1 ? name : undefined)
     else table.indexes.push({ columns: list, name })
   }
 
@@ -351,6 +404,7 @@ export function readSql(source: string, syntax: SqlSyntax, locale: Locale): Impo
       if (!c.take('CLUSTERED')) c.take('NONCLUSTERED')
       if (c.take('TABLE')) createTable(c)
       else if (c.take('INDEX')) createIndex(c, unique)
+      else if (skippedObject(c)) warnings.warn('import.skippedObject', { kind: skippedObject(c)! })
       else if (c.take('TYPE')) {
         const name = c.name().at(-1)
         const group = c.take('AS', 'ENUM') && c.group()

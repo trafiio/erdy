@@ -4,6 +4,7 @@ import type { BaseType, SqlColumn } from './sql-types'
 import { SqlConverter, type IndexSpec } from './sql-converter'
 
 export class PostgresConverter extends SqlConverter {
+  protected readonly partialIndexes = true
   readonly id = 'postgres'
   readonly label = 'PostgreSQL'
   protected readonly enumClashesWithTable = true

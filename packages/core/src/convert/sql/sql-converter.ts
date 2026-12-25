@@ -40,6 +40,7 @@ export abstract class SqlConverter extends Converter implements SqlSyntax {
   protected readonly checksEnums: boolean = false
   protected readonly allowsLobKeys: boolean = false
   protected readonly filtersNullableUnique: boolean = false
+  protected readonly partialIndexes: boolean = false
   protected readonly nameLimit: number = 60
   protected readonly uuidExpression: string = 'gen_random_uuid()'
   protected readonly indexTypes: readonly string[] = []
@@ -78,6 +79,10 @@ export abstract class SqlConverter extends Converter implements SqlSyntax {
   /** An expression as a key part; null when the database cannot index one. */
   protected keyExpression(expression: string): string | null {
     return expression
+  }
+
+  protected partialCondition(condition: string, _unique: boolean, _columns: SqlColumn[], _indexed: string[]): string {
+    return condition
   }
 
   protected indexStatement({ name, table, columns, unique }: IndexSpec, _warn: Warn): string {
@@ -386,7 +391,7 @@ export abstract class SqlConverter extends Converter implements SqlSyntax {
       creates.push(`CREATE TABLE ${qt(t.name)} (\n  ${lines.join(',\n  ')}\n)${tail};`)
 
       for (const index of t.indexes) {
-        const { columns: cols, unique, name: given } = index
+        const { columns: cols, unique, name: given, where } = index
         if (isConstraint(index) || cols.some((c) => !isExpression(c) && !types[c])) continue
         let type = specialType(index)
         if (type && !this.indexTypes.includes(type)) {
@@ -399,14 +404,21 @@ export abstract class SqlConverter extends Converter implements SqlSyntax {
           warn('export.indexExpression', { table: t.name, database: this.label })
           continue
         }
+        if (where && !this.partialIndexes) {
+          // a unique index over every row would reject valid data
+          warn(unique ? 'export.partialUnique' : 'export.partialIndex', { table: t.name, database: this.label })
+          if (unique) continue
+        }
+        const condition = this.partialIndexes ? where : undefined
         // keys already have an index; Oracle rejects a duplicate
-        if (!type && !unique) {
+        if (!type && !unique && !condition) {
           if (done.some((d) => sameList(d, cols))) continue
           done.push(cols)
         }
         checkKey(cols.filter((c) => !isExpression(c)))
         const label = q(name(...(given ? [given] : [unique ? 'uq' : 'idx', id, ...cols])))
-        indexes.push(this.indexStatement({ name: label, table: qt(t.name), columns: parts.join(', '), unique, type }, warn))
+        const statement = this.indexStatement({ name: label, table: qt(t.name), columns: parts.join(', '), unique, type }, warn)
+        indexes.push(condition ? statement.replace(/;$/, ` WHERE ${this.partialCondition(condition, unique, t.columns, cols)};`) : statement)
       }
 
       const identity = new Set<string>()

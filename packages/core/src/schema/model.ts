@@ -51,6 +51,8 @@ export interface Index {
   name?: string
   /** btree, hash, gin... */
   type?: string
+  /** condition of a partial index, SQL */
+  where?: string
 }
 
 export type RecordRow = Record<string, unknown>

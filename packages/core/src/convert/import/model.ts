@@ -26,6 +26,7 @@ export interface ImportIndex {
   unique?: boolean
   name?: string
   type?: string
+  where?: string
 }
 
 export interface ImportTable {

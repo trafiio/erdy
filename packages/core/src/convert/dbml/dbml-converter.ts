@@ -1,4 +1,4 @@
-import type { Locale } from '../../i18n'
+import { createWarnings, type Locale } from '../../i18n'
 import type { Schema } from '../../schema/model'
 import { Converter, type ExportResult } from '../converter'
 import type { ImportModel } from '../import/model'
@@ -9,8 +9,9 @@ export class DbmlConverter extends Converter {
   readonly id = 'dbml'
   readonly label = 'DBML'
 
-  export(schema: Schema): ExportResult {
-    return { text: toDbml(schema), warnings: [], filename: 'erdy.dbml' }
+  export(schema: Schema, locale: Locale): ExportResult {
+    const warnings = createWarnings(locale)
+    return { text: toDbml(schema, warnings.warn), warnings: warnings.list(), filename: 'erdy.dbml' }
   }
 
   protected async read(source: string, locale: Locale): Promise<ImportModel> {

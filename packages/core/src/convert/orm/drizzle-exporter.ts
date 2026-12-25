@@ -50,6 +50,7 @@ function inCircle(table: Table, relations: Relation[]) {
 
 /** A Drizzle ORM schema module (drizzle-orm 0.4x). */
 export abstract class DrizzleExporter extends OrmExporter {
+  protected readonly partialIndexes: boolean = false
   abstract readonly id: string
   protected readonly filename = 'schema.ts'
   protected abstract readonly module: string
@@ -158,7 +159,13 @@ export abstract class DrizzleExporter extends OrmExporter {
         if (isConstraint(index) || index.columns.some((c) => !isExpression(c) && !t.columns.some((x) => x.name === c))) continue
         const label = text(index.name ?? name(index.unique ? 'uq' : 'idx', t.short, ...index.columns))
         const on = index.columns.map((c) => (isExpression(c) ? (imports.add('sql'), raw(`(${c})`)) : own(c))).join(', ')
-        extra.push(this.indexLine(`${use(index.unique ? 'uniqueIndex' : 'index')}(${label})`, on, specialType(index), t, warn))
+        if (index.where && !this.partialIndexes) {
+          warn(index.unique ? 'export.partialUnique' : 'export.partialIndex', { table: t.name, database: this.database })
+          if (index.unique) continue
+        }
+        const line = this.indexLine(`${use(index.unique ? 'uniqueIndex' : 'index')}(${label})`, on, specialType(index), t, warn)
+        if (index.where && this.partialIndexes) imports.add('sql')
+        extra.push(index.where && this.partialIndexes ? `${line}.where(${raw(`${index.where}`)})` : line)
       }
       const checks = [
         ...t.columns.flatMap((c) => (c.check ? [[name('ck', t.short, c.name), c.check]] : [])),

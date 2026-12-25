@@ -7,6 +7,7 @@ const RANDOM_ID = /^lower\(hex\(randomblob\(16\)\)\)$/i
 
 /** Also for Turso and Cloudflare D1. */
 export class SqliteConverter extends SqlConverter {
+  protected readonly partialIndexes = true
   readonly id = 'sqlite'
   readonly label = 'SQLite'
 
