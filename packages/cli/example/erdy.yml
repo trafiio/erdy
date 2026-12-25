@@ -1,4 +1,4 @@
-# yaml-language-server: $schema=https://erd.trafi.io.vn/erdy.schema.json
+# yaml-language-server: $schema=https://trafiio.github.io/erdy/erdy.schema.json
 # The entry file. Check it with: erdy check erdy.yml
 _project:
   name: Blog

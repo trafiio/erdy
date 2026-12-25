@@ -312,10 +312,10 @@ const imported = await importSchema('CREATE TABLE a (id int PRIMARY KEY);', 'mys
 
 <h2 id="editor-schema">Autocomplete in your editor</h2>
 <p>Put one of these comments at the top of a <code>.yml</code> file to get suggestions and structure checks while typing. VS Code needs the YAML extension by Red Hat.</p>
-<pre><code># yaml-language-server: $schema=https://erd.trafi.io.vn/erdy.schema.json
+<pre><code># yaml-language-server: $schema=https://trafiio.github.io/erdy/erdy.schema.json
 </code></pre>
 <p>JetBrains IDEs use this form:</p>
-<pre><code># $schema: https://erd.trafi.io.vn/erdy.schema.json
+<pre><code># $schema: https://trafiio.github.io/erdy/erdy.schema.json
 </code></pre>
 <p>The schema checks the shape of the file. It cannot tell whether a relation points at a column that exists; <code>erdy check</code> does.</p>
 
