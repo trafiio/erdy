@@ -114,3 +114,47 @@ _groups:
     }
   })
 })
+
+describe('renameTable, SQL that names the table', () => {
+  const sql = `User:
+  id: int pk
+  age:
+    type: int
+    check: User.age > 0
+  note: string
+  _checks:
+    - User.age < 200 AND User.note <> 'User.note'
+    - "User.id > 0"
+    - 'User.note <> ''User.x'''
+  _indexes:
+    - columns: [age]
+      where: User.age > 1
+    - ['lower(User.note)']
+other:
+  id: int pk
+  _checks:
+    - User.id > 0
+`
+
+  it('renames the qualifiers of its own expressions, not strings or other tables', () => {
+    const out = rename(sql, 'User', 'people')
+    expect(out).toBe(sql.replace('User:\n', 'people:\n')
+      .replace('check: User.age', 'check: people.age')
+      .replace("User.age < 200 AND User.note", 'people.age < 200 AND people.note')
+      .replace('"User.id > 0"', '"people.id > 0"')
+      .replace("- 'User.note", "- 'people.note")
+      .replace('where: User.age', 'where: people.age')
+      .replace('lower(User.note)', 'lower(people.note)'))
+    expect(rename(out, 'people', 'User')).toBe(sql)
+  })
+
+  it('quotes a name SQL cannot take bare, keeping the file readable', () => {
+    const out = rename(sql, 'User', 'my people')
+    const schema = parseSchema(out)
+    expect(schema.errors).toEqual([])
+    expect(schema.tables[0].checks).toEqual([
+      `"my people".age < 200 AND "my people".note <> 'User.note'`, '"my people".id > 0', `"my people".note <> 'User.x'`,
+    ])
+    expect(schema.tables[0].columns[1].check).toBe('"my people".age > 0')
+  })
+})

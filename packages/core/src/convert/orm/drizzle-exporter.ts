@@ -135,7 +135,7 @@ export abstract class DrizzleExporter extends OrmExporter {
 
     const blocks = tables.map((t) => {
       const own = (c: string) => member('table', c)
-      const sqlText = (code: string) => quoteColumns(code, t.columns, (n) => this.quoteColumn(n))
+      const sqlText = (code: string) => quoteColumns(code, [...t.columns, t], (n) => this.quoteColumn(n))
       const lines = t.columns.map((c) => {
         const where = `${t.name}.${c.name}`
         const list = c.array && this.lists

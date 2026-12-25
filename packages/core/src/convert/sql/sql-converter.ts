@@ -321,7 +321,7 @@ export abstract class SqlConverter extends Converter implements SqlSyntax {
       const id = space ? `${space}_${short}` : short
       const types: Record<string, string> = {}
       const checks: string[] = []
-      const sqlText = (code: string) => quoteColumns(code, t.columns, q)
+      const sqlText = (code: string) => quoteColumns(code, [...t.columns, t], q)
       let keyDeclared = false
       const lines = t.columns.map((c) => {
         const where = `${t.name}.${c.name}`
