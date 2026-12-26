@@ -129,5 +129,6 @@
   "check.fkType": "{where} ({type}) refers to {target} ({targetType}); databases want the same type",
   "check.fkNotKey": "{where} refers to {target}, which is not a primary key or unique",
   "export.oracleUnqualified": "{where}: from its schema the script cannot name {target}, which has none; the foreign key was left out",
-  "import.syntax": "Line {line}: {message}"
+  "import.syntax": "Line {line}: {message}",
+  "cli.note": "Note: {text}"
 }

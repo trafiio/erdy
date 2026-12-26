@@ -183,3 +183,12 @@ describe('erdy check, relations a database would refuse', () => {
     expect(err).toContain('warning: c.a (string) refers to p.id (int)')
   })
 })
+
+describe('erdy export, what was left out', () => {
+  it('is listed on top of the script as well as on stderr', async () => {
+    const { code, err, written } = await cli(['export', 'a.yml', '-f', 'mysql', '-o', 'a.sql'], { 'a.yml': 'p:\n  id: int pk\nc:\n  a: string > p.id\n' })
+    expect(code).toBe(0)
+    expect(written['a.sql']).toMatch(/^-- Note: c\(a\): MySQL cannot relate/)
+    expect(err).toContain('warning: c(a): MySQL cannot relate')
+  })
+})

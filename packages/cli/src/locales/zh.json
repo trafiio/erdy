@@ -129,5 +129,6 @@
   "check.fkType": "{where}（{type}）引用 {target}（{targetType}）；数据库要求类型一致",
   "check.fkNotKey": "{where} 引用的 {target} 不是主键或唯一列",
   "export.oracleUnqualified": "{where}：脚本无法从该架构指向没有架构的 {target}；已省略外键",
-  "import.syntax": "第 {line} 行：{message}"
+  "import.syntax": "第 {line} 行：{message}",
+  "cli.note": "注意：{text}"
 }
