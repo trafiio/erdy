@@ -110,10 +110,12 @@ export async function run(argv: string[], io: Io): Promise<number> {
   const source = io.read(file)
   if (source == null) return usage(t('cli.cannotRead', { path: file }))
 
+  // one line each, or the rest of a note would no longer be a comment
+  const line = (warning: Message) => t(warning).replace(/[\r\n\u2028\u2029]+/g, ' ')
+
   /** To the screen, or to the file of --output. */
   const deliver = (text: string, warnings: Message[]) => {
-    // one line each, whatever a name or a value holds
-    for (const warning of warnings) io.err(t('cli.warning', { text: t(warning).replace(/[\r\n\u2028\u2029]+/g, ' ') }))
+    for (const warning of warnings) io.err(t('cli.warning', { text: line(warning) }))
     if (!values.output) {
       io.out(text.replace(/\n$/, ''))
       return EXIT.ok
@@ -146,8 +148,11 @@ export async function run(argv: string[], io: Io): Promise<number> {
     return EXIT.ok
   }
 
-  const { text, warnings } = exportSchema(schema, format as ExportFormat)
-  return deliver(text, warnings)
+  const { text, warnings, filename } = exportSchema(schema, format as ExportFormat)
+  // whoever gets the script has to see what was left out of it
+  const comment = filename.endsWith('.sql') ? '--' : '//'
+  const notes = warnings.map((w) => `${comment} ${t('cli.note', { text: line(w) })}\n`).join('')
+  return deliver(notes + text, warnings)
 }
 
 const FLAGS = ['nullable', 'pk', 'unique']

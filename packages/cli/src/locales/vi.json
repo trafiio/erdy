@@ -129,5 +129,6 @@
   "check.fkType": "{where} ({type}) trỏ tới {target} ({targetType}); database yêu cầu cùng kiểu",
   "check.fkNotKey": "{where} trỏ tới {target}, không phải khoá chính hoặc unique",
   "export.oracleUnqualified": "{where}: từ schema này script không gọi tên được {target} (không có schema); đã bỏ khoá ngoại",
-  "import.syntax": "Dòng {line}: {message}"
+  "import.syntax": "Dòng {line}: {message}",
+  "cli.note": "Ghi chú: {text}"
 }
